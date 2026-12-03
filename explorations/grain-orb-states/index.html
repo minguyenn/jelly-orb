@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grain orb states</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, precise, a lab bench at night
+   IDEA: a component sheet of sand-grain orbs, each reacting to an assistant state
+   PICTURE: three point-cloud orbs (Grain, Indigo, Drift) that fold, ripple and scatter like sand
+   COLOUR and TYPE: black ground, white ink, grey labels, red only for Error; Geist
+   LAYOUT: bubbles first and large, state name under them, controls in one calm row */
+:root{color-scheme:dark;--bg:#000;--ink:#f2f2f2;--mute:#7c7c80;--line:#222226;--chip:#121214;--err:#ff5a4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 48px}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:600;margin:0 0 6px;text-wrap:balance;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 20px;max-width:60ch;font-size:15px}
+.stage{position:relative;background:#0b0b0c;border-radius:20px;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.labels{position:absolute;left:0;right:0;bottom:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));pointer-events:none}
+.labels span{text-align:center;color:var(--mute);font-size:13px}
+.stage.solo .labels{grid-template-columns:1fr}
+.stage.solo .labels span:not(.on){display:none}
+.state{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 0 6px}
+.state b{font-weight:500;font-size:17px;transition:color .3s}
+.state b.err{color:var(--err)}
+.dots{display:flex;gap:6px}
+.dots i{width:5px;height:5px;border-radius:50%;background:#333;transition:background .3s}
+.dots i.on{background:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 18px}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#000;border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 24px;align-items:center;border-top:1px solid var(--line);padding-top:18px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input[type=range]{width:100%;accent-color:#e8e8e8;height:28px}
+.hint{color:var(--mute);font-size:13px;margin-top:18px}
+.fail{position:absolute;inset:0;display:none;place-items:center;color:var(--mute);padding:20px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>Grain orb — states</h1>
+<p class="sub">Ba biến thể quả cầu dựng từ khoảng 90.000 hạt, gập, gợn và tan ra theo trạng thái của trợ lý. Chạm vào một quả cầu để xem riêng, chạm lần nữa để quay lại.</p>
+
+<div class="stage" id="stage">
+  <canvas id="gl" aria-label="Ba quả cầu hạt chuyển động"></canvas>
+    <div class="labels"><span data-v="0">Grain</span><span data-v="1">Indigo</span><span data-v="2">Drift</span></div>
+  <div class="fail" id="fail">Trình duyệt này không chạy được WebGL.</div>
+</div>
+
+<div class="state"><b id="sname">Idle</b><div class="dots" id="dots"></div></div>
+<div class="chips" id="chips"></div>
+
+<div class="row">
+  <button id="auto" aria-pressed="true">Tự chuyển trạng thái</button>
+  <label>Độ gập (fold)<input id="irid" type="range" min="0" max="2" step="0.01" value="1"></label>
+  <label>Độ dao động (wobble)<input id="wob" type="range" min="0" max="2" step="0.01" value="1"></label>
+</div>
+<p class="hint">Done thổi các hạt tan thành bụi rồi gom lại thành quả cầu. Dùng phím mũi tên trái/phải để chuyển trạng thái.</p>
+</main>
+
+<script id="vs" type="x-shader/x-vertex">
+precision highp float;
+attribute vec4 a;
+uniform vec2 uRes;uniform float uT,uVar,uAmp,uFold,uRip,uPulse,uSwirl,uErr,uDisp,uRot,uScan;
+varying vec3 vC;
+vec3 m289(vec3 x){return x-floor(x*(1./289.))*289.;}vec4 m289(vec4 x){return x-floor(x*(1./289.))*289.;}
+vec4 pm(vec4 x){return m289(((x*34.)+1.)*x);}vec4 ti(vec4 r){return 1.79284291400159-.85373472095314*r;}
+float sn(vec3 v){const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);
+ vec3 i=floor(v+dot(v,C.yyy)),x0=v-i+dot(i,C.xxx),g=step(x0.yzx,x0.xyz),l=1.-g,i1=min(g.xyz,l.zxy),i2=max(g.xyz,l.zxy);
+ vec3 x1=x0-i1+C.xxx,x2=x0-i2+C.yyy,x3=x0-D.yyy;i=m289(i);
+ vec4 p=pm(pm(pm(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));
+ vec3 ns=.142857142857*D.wyz-D.xzx;vec4 j=p-49.*floor(p*ns.z*ns.z),x_=floor(j*ns.z),y_=floor(j-7.*x_);
+ vec4 x=x_*ns.x+ns.yyyy,y=y_*ns.x+ns.yyyy,h=1.-abs(x)-abs(y),b0=vec4(x.xy,y.xy),b1=vec4(x.zw,y.zw);
+ vec4 s0=floor(b0)*2.+1.,s1=floor(b1)*2.+1.,sh=-step(h,vec4(0.));
+ vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy,a1=b1.xzyw+s1.xzyw*sh.zzww;
+ vec3 p0=vec3(a0.xy,h.x),p1=vec3(a0.zw,h.y),p2=vec3(a1.xy,h.z),p3=vec3(a1.zw,h.w);
+ vec4 nr=ti(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));p0*=nr.x;p1*=nr.y;p2*=nr.z;p3*=nr.w;
+ vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;
+ return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
+float rad(vec3 q){
+ float tt=uT*(.12+uSwirl*.25);
+ float f=sn(q*.75+vec3(tt,tt*.7,-tt*.5));
+ float r=1.-uFold*.9*smoothstep(.25,.85,f);
+ r+=uAmp*.02*sn(q*1.4+vec3(0.,uT*.5,0.));
+ r+=uRip*.035*sin(18.*acos(clamp(-q.y,-1.,1.))-uT*8.)*(.5-.5*q.y);
+ r+=uPulse*.07*sn(q*2.+vec3(uT*2.));
+ r+=uErr*.02*sn(q*4.+vec3(uT*12.));
+ return r;}
+vec3 rot(vec3 p){float c=cos(uRot),s=sin(uRot);p.xz=mat2(c,-s,s,c)*p.xz;float c2=cos(.35),s2=sin(.35);p.yz=mat2(c2,-s2,s2,c2)*p.yz;return p;}
+void main(){
+ vec3 q=normalize(a.xyz);float sd=a.w;
+ vec3 t1=normalize(cross(q,abs(q.y)<.9?vec3(0,1,0):vec3(1,0,0))),t2=cross(q,t1);
+ float e=.03;vec3 P=q*rad(q),A=normalize(q+t1*e),B=normalize(q+t2*e);
+ vec3 n=normalize(cross(A*rad(A)-P,B*rad(B)-P));if(dot(n,q)<0.)n=-n;
+ P+=(t1*sn(q*9.+uT*.3)+t2*sn(q*9.-uT*.3))*.012;
+ float alpha=1.;
+ if(uVar>1.5&&sd<.22){float life=fract(uT*.06+sd*9.);
+  float ang=life*1.8+sd*30.;vec3 o=q*(1.+life*1.1);
+  o+=vec3(sn(q*2.+life),sn(q*2.3-life),sn(q*1.7+life*1.3))*life*.5;
+  float c=cos(ang*.3),s=sin(ang*.3);o.xz=mat2(c,-s,s,c)*o.xz;P=mix(P,o,smoothstep(0.,.08,life));alpha=1.-life;}
+ vec3 dv=vec3(sn(q*1.5+sd*3.),sn(q*1.5+7.),sn(q*1.5-5.));
+ P+=(q*(.1+sd*.45)+dv*.22)*uDisp;
+ vec3 R=rot(P),N=rot(n);
+ vec3 L=normalize(vec3(-.5,.6,.65));
+ float dif=max(dot(N,L),0.),fac=.5+.5*N.z;
+ float lum=.12+.95*dif*(.6+.4*fac);
+ lum*=.75+.5*fract(sd*37.1);
+ lum+=uScan*1.2*exp(-pow((P.y-sin(uT*1.6)*.9)*7.,2.));
+ vec3 base=uVar<.5?vec3(.92,.92,.95):uVar<1.5?vec3(.18,.16,1.):vec3(.55,.66,1.);
+ vec3 col=base*lum;
+ if(uVar>.5&&uVar<1.5&&fract(sd*91.7)>.86)col=vec3(.75,.78,.9)*lum*(.7+.3*sin(uT*3.+sd*200.));
+ col=mix(col,vec3(1.,.28,.22)*lum,uErr);
+ col*=alpha*(1.-uDisp*.5);
+ vC=col;
+ float z=max(3.2-R.z,1.2);vec2 uv=R.xy*2.3/z;
+ float m=min(uRes.x,uRes.y);
+ gl_Position=vec4(uv.x*m/uRes.x,uv.y*m/uRes.y,z*.1,1.);
+ gl_PointSize=min(max(1.,m/300.)*(3.2/z),4.)*(uVar>1.5&&sd<.22?.8:1.);
+}
+</script>
+<script id="fs" type="x-shader/x-fragment">
+precision mediump float;varying vec3 vC;
+void main(){vec2 d=gl_PointCoord-.5;if(dot(d,d)>.25)discard;gl_FragColor=vec4(vC,1.);}
+</script>
+<script>
+{
+const S=[
+ {n:'Idle',     fold:.55,amp:.5,rip:0,pulse:0,swirl:.2,err:0,spin:.12,scan:0},
+ {n:'Listening',fold:.3,amp:.3,rip:1,pulse:0,swirl:.3,err:0,spin:.2,scan:0},
+ {n:'Thinking', fold:1, amp:.8,rip:0,pulse:0,swirl:1.6,err:0,spin:.35,scan:0},
+ {n:'Searching',fold:.4,amp:.4,rip:0,pulse:0,swirl:.5,err:0,spin:1.6,scan:1},
+ {n:'Speaking', fold:.35,amp:.4,rip:0,pulse:1,swirl:.5,err:0,spin:.25,scan:0},
+ {n:'Done',     fold:.3,amp:.3,rip:0,pulse:0,swirl:.3,err:0,spin:.15,scan:0},
+ {n:'Error',    fold:.5,amp:.3,rip:0,pulse:0,swirl:.2,err:1,spin:.08,scan:0}];
+const $=id=>document.getElementById(id);
+const stage=$('stage'),gc=$('gl');
+const gl=gc.getContext('webgl',{antialias:false,alpha:false});
+if(!gl){$('fail').style.display='grid';}
+let solo=-1,si=0,auto=true,stT=0,dispT=-1,fold=1,wob=1;
+const cur={fold:.55,amp:.5,rip:0,pulse:0,swirl:.2,err:0,spin:.12,scan:0};
+$('chips').innerHTML=S.map((s,i)=>`<button data-i="${i}" aria-pressed="${i===0}">${s.n}</button>`).join('');
+$('dots').innerHTML=S.map(()=>'<i></i>').join('');
+function setState(i,manual){
+ si=(i+S.length)%S.length;stT=performance.now();
+ if(manual){auto=false;$('auto').setAttribute('aria-pressed','false');}
+ $('sname').textContent=S[si].n;$('sname').className=S[si].n==='Error'?'err':'';
+ document.querySelectorAll('#chips button').forEach((b,k)=>b.setAttribute('aria-pressed',k===si));
+ document.querySelectorAll('#dots i').forEach((d,k)=>d.className=k<=si?'on':'');
+ if(S[si].n==='Done')dispT=performance.now();
+}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setState(+b.dataset.i,true);});
+$('auto').addEventListener('click',()=>{auto=!auto;$('auto').setAttribute('aria-pressed',auto);stT=performance.now();});
+$('irid').addEventListener('input',e=>fold=+e.target.value);
+$('wob').addEventListener('input',e=>wob=+e.target.value);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')setState(si+1,true);if(e.key==='ArrowLeft')setState(si-1,true);});
+let W=0,H=0,dpr=1;
+function resize(){
+ dpr=Math.min(devicePixelRatio||1,2);const w=stage.clientWidth;
+ const h=solo>=0?Math.min(w*.9,560):Math.max(230,Math.min(w/3*1.3,440));
+ stage.style.height=h+'px';W=Math.round(w*dpr);H=Math.round(h*dpr);gc.width=W;gc.height=H;}
+stage.addEventListener('click',e=>{
+ const r=stage.getBoundingClientRect();const v=Math.min(2,Math.floor((e.clientX-r.left)/r.width*3));
+ solo=solo<0?v:-1;stage.classList.toggle('solo',solo>=0);
+ document.querySelectorAll('.labels span').forEach((s,k)=>s.classList.toggle('on',k===solo));resize();});
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+const N=90000;let U={};
+if(gl){
+ const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s;};
+ const pr=gl.createProgram();
+ gl.attachShader(pr,sh(gl.VERTEX_SHADER,$('vs').textContent));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,$('fs').textContent));
+ gl.bindAttribLocation(pr,0,'a');gl.linkProgram(pr);gl.useProgram(pr);
+ const d=new Float32Array(N*4),ga=Math.PI*(3-Math.sqrt(5));
+ for(let i=0;i<N;i++){const y=1-(i+.5)/N*2,r=Math.sqrt(1-y*y),t=ga*i;
+  d[i*4]=Math.cos(t)*r+(Math.random()-.5)*.004;d[i*4+1]=y;d[i*4+2]=Math.sin(t)*r+(Math.random()-.5)*.004;d[i*4+3]=Math.random();}
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);
+ ['uRes','uT','uVar','uAmp','uFold','uRip','uPulse','uSwirl','uErr','uDisp','uRot','uScan'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
+ gl.enable(gl.DEPTH_TEST);gl.enable(gl.SCISSOR_TEST);gl.clearColor(.043,.043,.047,1);
+}
+function views(){if(solo>=0)return[{v:solo,x:0,w:W}];const w=Math.floor(W/3);return[0,1,2].map(i=>({v:i,x:i*w,w:i===2?W-2*w:w}));}
+let last=performance.now(),t0=last,rot=0;
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000;
+ if(auto&&now-stT>(S[si].n==='Done'?3600:2800))setState(si+1,false);
+ const tg=S[si],k=1-Math.exp(-dt*3.5);for(const key in cur)cur[key]+=(tg[key]-cur[key])*k;
+ rot+=dt*cur.spin;
+ const voice=.3+.7*Math.abs(Math.sin(t*3.1)*Math.sin(t*1.7+1)),syl=.35+.65*Math.abs(Math.sin(t*7.3)*Math.sin(t*2.3));
+ let disp=0;if(dispT>0){const e=(now-dispT)/1000;
+  if(e<1.4)disp=1-Math.pow(1-e/1.4,3);else if(e<1.9)disp=1;else if(e<3.2){const x=(e-1.9)/1.3;disp=1-(x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2);}else{dispT=-1;}}
+ if(gl){
+  gl.viewport(0,0,W,H);gl.scissor(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniform1f(U.uT,t);gl.uniform1f(U.uAmp,cur.amp*wob);gl.uniform1f(U.uFold,cur.fold*fold);
+  gl.uniform1f(U.uRip,cur.rip*voice*wob);gl.uniform1f(U.uPulse,cur.pulse*syl*wob);gl.uniform1f(U.uSwirl,cur.swirl);
+  gl.uniform1f(U.uErr,cur.err);gl.uniform1f(U.uDisp,disp);gl.uniform1f(U.uRot,rot);gl.uniform1f(U.uScan,cur.scan);
+  for(const q of views()){gl.viewport(q.x,0,q.w,H);gl.scissor(q.x,0,q.w,H);
+   gl.uniform2f(U.uRes,q.w,H);gl.uniform1f(U.uVar,q.v);gl.drawArrays(gl.POINTS,0,N);}
+ }
+ requestAnimationFrame(frame);}
+setState(0,false);requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
