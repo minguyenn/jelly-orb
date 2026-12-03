@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#c4c4c0">
+<title>Orb</title>
+<style>
+/* VOICE: quiet, tactile, one object on a calm sheet
+   IDEA: a specimen of jelly you are allowed to poke
+   PICTURE: the orb above centre, its palette name beneath it
+   COLOUR and TYPE: palette-tinted paper / warm charcoal; SF Pro (system)
+   LAYOUT: icons top right, name under the orb, glossy swatch dock at the bottom (Figma: Playground 26:157) */
+:root{--bg:#191817;--ink:#c7c7c7;--pill:#2b2b2b;--label:#d8ead5;--dock-b:56px;color-scheme:dark}
+:root[data-theme=light]{--bg:#c4c4c0;--ink:#1e1e1e;--pill:#eeedeb;--label:#26521c;--dock-b:51px;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;height:100dvh;width:100vw;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+ -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;
+ background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;transition:background-color .6s ease}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#gl.grabbing{cursor:grabbing}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0}
+button:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
+
+.top{position:fixed;top:calc(34px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));display:flex;gap:2px;z-index:2}
+.ib{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);transition:color .6s}
+.ib svg{width:20px;height:20px;transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+.ib.sun svg{width:24px;height:24px;position:absolute;left:8px;top:8px;transition:opacity .45s ease,transform .6s cubic-bezier(.3,1.4,.5,1)}
+.ib.sun .moon{width:21px;height:21px;left:9.5px;top:9.5px}
+/* dark theme shows the moon, light theme the sun; they swap with a turn */
+.ib.sun .sunI{opacity:0;transform:rotate(-90deg) scale(.6)}
+.ib.sun[aria-pressed=true] .sunI{opacity:1;transform:none}
+.ib.sun[aria-pressed=true] .moon{opacity:0;transform:rotate(90deg) scale(.6)}
+@media (prefers-reduced-motion:reduce){.ib.sun svg{transition:opacity .2s}}
+.ib:active svg{transform:scale(.85)}
+.ib .alt{display:none}
+.ib[aria-pressed=true] .main{display:none}
+.ib[aria-pressed=true] .alt{display:block}
+
+.label{position:fixed;left:0;right:0;top:calc(40.5% + 166px);text-align:center;pointer-events:none;
+ font-size:20px;font-weight:400;line-height:24px;color:var(--label);transition:color .6s ease,opacity .25s ease}
+.label.swap{opacity:0}
+
+.hint{position:fixed;left:24px;right:24px;bottom:var(--hint-b,110px);text-align:center;pointer-events:none;
+ font-size:16px;line-height:20px;color:var(--label);opacity:0;transform:translateY(6px);transition:opacity .6s ease,transform .6s ease,color .6s}
+.hint.on{opacity:.8;transform:none}
+body.revealed .hint{bottom:calc(max(var(--dock-b),calc(17px + env(safe-area-inset-bottom))) + 88px);font-size:15px}
+@media (prefers-reduced-motion:reduce){.hint{transform:none}}
+/* progressive onboarding: controls stay hidden until the first touch on the jelly */
+.top,.label{transition:opacity .7s ease,transform .7s cubic-bezier(.2,.9,.3,1.15),color .6s}
+body.intro .top{opacity:0;transform:translateY(-10px);pointer-events:none}
+body.intro .label{opacity:0}
+body.intro .dock{opacity:0;transform:translate(-50%,18px);pointer-events:none}
+.dock{position:fixed;left:50%;bottom:max(var(--dock-b),calc(17px + env(safe-area-inset-bottom)));transform:translateX(-50%);z-index:2;
+ display:flex;gap:8px;padding:8px;transition:bottom .6s,opacity .7s ease .12s,transform .7s cubic-bezier(.2,.9,.3,1.15) .12s}
+/* glossy candy swatch: saturated core, pale rim, top highlight, thin tinted edge */
+.sw{width:48px;height:48px;border-radius:50%;position:relative;
+ background:radial-gradient(circle closest-side,rgba(255,255,255,0) 0 70%,color-mix(in srgb,var(--p) 40%,#fff) 84%,var(--p) 94%,var(--e) 100%),
+  radial-gradient(circle closest-side at 26% 42%,rgba(110,110,110,.2),rgba(110,110,110,0)),
+  radial-gradient(circle closest-side at 56% 62%,var(--c) 0,color-mix(in srgb,var(--c) 75%,var(--p)) 50%,var(--p) 100%);
+ box-shadow:inset 0 0 0 1px var(--e);
+ transition:transform .35s cubic-bezier(.3,1.7,.5,1),box-shadow .3s}
+.sw:active{transform:scale(.9)}
+.sw[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--r),0 0 0 2px var(--r)}
+@media (max-width:330px){.sw{width:42px;height:42px}.dock{gap:6px}}
+
+.fail{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body class="intro">
+<canvas id="gl" aria-label="Living jelly. Tap to dent it, press and drag on it to pull, drag around it to spin."></canvas>
+<div class="fail" id="fail">Could not start WebGL on this device.</div>
+
+<div class="top" inert>
+ <button class="ib sun" id="themeBtn" aria-pressed="false" aria-label="Switch to light theme">
+  <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+  <svg class="sunI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+ </button>
+ <button class="ib" id="soundBtn" aria-pressed="false" aria-label="Mute sound">
+  <svg class="main" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+  <svg class="alt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>
+ </button>
+</div>
+
+<div class="label" id="label" aria-live="polite">Glacier Mint</div>
+
+<div class="hint" id="hint" aria-live="polite"></div>
+
+<nav class="dock" id="swatches" role="group" aria-label="Colour" inert></nav>
+
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const C=h=>new THREE.Color(h);
+const coarse=matchMedia('(pointer:coarse)').matches;
+const DET=coarse?48:64;
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+
+/* ================= the look (orb/landing · Mochi, unchanged) ================= */
+const DEF={
+ shape:{wobble:.6,lobes:.4,freq:1.3,lobeFreq:1.9,speed:.25,squash:1,rotate:.25},
+ shell:{transmission:1,thickness:1.4,ior:1.38,dispersion:.6,roughness:.1,clearcoat:1,clearcoatRoughness:.08,
+  iridescence:1,iridescenceIOR:1.3,iridMin:180,iridMax:560,attenuationColor:'#c78cff',attenuationDistance:1.6,envIntensity:.9,
+  tintBottom:'#99f2ff',tintMid:'#f299ff',tintTop:'#ccb8ff',rimBottom:'#4de6ff',rimTop:'#bf66ff',rimStrength:.8,rimPower:3,glitter:.5,glitterDensity:170},
+ core:{visible:true,size:.5,deform:1,bottom:'#1ad9ff',mid:'#ff14b3',top:'#8c33ff',glow:1,swirl:.2,spin:.2},
+ light:{exposure:1,keyColor:'#ffffff',key:1.2,backColor:'#66e0ff',back:2,sideColor:'#ff3fd0',side:1.2},
+ bg:{color:'#050506',glowA:'#8c1abf',glowB:'#0d8ccc',glow:1},
+ fx:{volume:.7,bgLag:150,droplets:3,frost:1,dent:1},
+ flow:{amount:.6,density:6,warp:1,scale:1,speed:.35,byState:true}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k])merge(a[k],b[k]);else if(k in a)a[k]=b[k];}return a;};
+// Shape/material from orb/landing (Mochi). Colours come from the palette dock below.
+const LOOK={
+ shape:{wobble:.6,lobes:.4,freq:1.3,lobeFreq:1.9,speed:.25,squash:1,rotate:.25},
+ shell:{transmission:1,thickness:1.41,ior:1.38,dispersion:.6,roughness:.77,clearcoat:.57,clearcoatRoughness:.62,iridescence:.92,iridescenceIOR:1.3,iridMin:180,iridMax:560,
+  attenuationColor:'#ffdbdb',attenuationDistance:1.6,envIntensity:1.46,tintBottom:'#99f2ff',tintMid:'#f299ff',tintTop:'#ccb8ff',rimBottom:'#4de6ff',rimTop:'#bf66ff',rimStrength:.8,rimPower:3,glitter:.52,glitterDensity:270},
+ core:{visible:true,size:.5,deform:1,bottom:'#1ad9ff',mid:'#ff14b3',top:'#8c33ff',glow:1,swirl:.2,spin:.2},
+ light:{exposure:1,keyColor:'#ffffff',key:1.2,backColor:'#66e0ff',back:2,sideColor:'#ff3fd0',side:1.2},
+ bg:{color:'#050506',glowA:'#8c1abf',glowB:'#0d8ccc',glow:1},
+ flow:{amount:.6,density:6,warp:1,scale:1,speed:.35,byState:true}}; // Mochi material (orb/landing)
+const P=merge(clone(DEF),LOOK);
+
+/* ================= palettes: the landing's own colour sets (orb/landing tone()), swatches from Figma ================= */
+const KEYS=['tT','tB','tM','att','rT','rB','cC','cB','cA','gA','gB'];
+const tone=(t,b,m,att,rt,rb,c3,g)=>({tT:C(t),tB:C(b),tM:C(m),att:C(att),rT:C(rt),rB:C(rb),cC:C(c3[0]),cB:C(c3[1]),cA:C(c3[2]),gA:C(g[0]),gB:C(g[1])});
+const PAL=[
+ {n:'Glacier Mint',   c:tone('#eefbe0','#d8f5c8','#b9e6a8','#e8ffd8','#e6ffb0','#a8f0a0',['#c9f27a','#2fb36b','#7ed957'],['#2a6b2a','#6b8c1a']),
+  sw:{c:'#7aba74',p:'#c4ddbd',e:'#b7d8ae',r:'#539343'}},
+ {n:'Sakura Mochi',   c:tone('#fff0f5','#ffe0ea','#ffc4d6','#ffe4ec','#ffd6e6','#ffb3c8',['#ffc2d4','#ff4f8b','#ff8fb1'],['#8c1a4a','#8c4a6a']),
+  sw:{c:'#e68da1',p:'#f3cad3',e:'#edb3bf'}},
+ {n:'Golden Honey',     c:tone('#fff9e0','#fff2c4','#ffe08a','#fff0c8','#ffc46b','#ffe28a',['#fff3a0','#ff9f1c','#ffd23f'],['#8c6a0d','#8c3a0d']),
+  sw:{c:'#e2c387',p:'#f0e1c2',e:'#ead6a9'}},
+ {n:'Taro Dream',c:tone('#f3eeff','#e6dcff','#cdb8ff','#e8deff','#e0d4ff','#b9a6ff',['#d2c2ff','#6a4dff','#9b7bff'],['#4a1a8c','#1a2a8c']),
+  sw:{c:'#816ad7',p:'#c1b6eb',e:'#a798e3'}},
+ {n:'Pearl Mist',     c:tone('#effcff','#d6f6ff','#aee9ff','#dff7ff','#bfe9ff','#7fe3ff',['#9ff0ff','#2b7bff','#38d6ff'],['#0d5c8c','#0d8c8c']),
+  sw:{c:'#7ca7e4',p:'#c3d8f3',e:'#aac7ed'}}];
+// label ink + light ground per palette, following Matcha's values in the Figma frame
+PAL.forEach(p=>{const hsl={};C(p.sw.c).getHSL(hsl,THREE.SRGBColorSpace);const H=hsl.h,hx=(s,l)=>'#'+new THREE.Color().setHSL(H,s,l,THREE.SRGBColorSpace).getHexString(THREE.SRGBColorSpace);
+ p.sw.r=p.sw.r||hx(.39,.42);p.bg='#c4c4c0'; /* light ground: neutral, matte, the same for every palette */p.ink=[hx(.26,.34),hx(.16,.66)]; /* softer than the Figma ink: the name stays secondary to the orb */});
+let pi=+(store.get('orb-palette-v4')||0);if(!(pi>=0&&pi<PAL.length))pi=0;
+const pal={};KEYS.forEach(k=>pal[k]=PAL[pi].c[k].clone());
+let tw=null;
+
+/* ================= renderer & scene ================= */
+let R;
+try{R=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});}catch(e){$('fail').style.display='grid';throw e;}
+R.toneMapping=THREE.ACESFilmicToneMapping;
+const envTex=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
+const sc=new THREE.Scene();sc.environment=envTex;sc.background=new THREE.Color();
+const NOISE=`
+vec3 m289(vec3 x){return x-floor(x*(1./289.))*289.;}vec4 m289(vec4 x){return x-floor(x*(1./289.))*289.;}
+vec4 pmt(vec4 x){return m289(((x*34.)+1.)*x);}vec4 tis(vec4 r){return 1.79284291400159-.85373472095314*r;}
+float sn(vec3 v){const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);
+ vec3 i=floor(v+dot(v,C.yyy)),x0=v-i+dot(i,C.xxx),g=step(x0.yzx,x0.xyz),l=1.-g,i1=min(g.xyz,l.zxy),i2=max(g.xyz,l.zxy);
+ vec3 x1=x0-i1+C.xxx,x2=x0-i2+C.yyy,x3=x0-D.yyy;i=m289(i);
+ vec4 p=pmt(pmt(pmt(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));
+ vec3 ns=.142857142857*D.wyz-D.xzx;vec4 j=p-49.*floor(p*ns.z*ns.z),x_=floor(j*ns.z),y_=floor(j-7.*x_);
+ vec4 x=x_*ns.x+ns.yyyy,y=y_*ns.x+ns.yyyy,h=1.-abs(x)-abs(y),b0=vec4(x.xy,y.xy),b1=vec4(x.zw,y.zw);
+ vec4 s0=floor(b0)*2.+1.,s1=floor(b1)*2.+1.,sh=-step(h,vec4(0.));
+ vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy,a1=b1.xzyw+s1.xzyw*sh.zzww;
+ vec3 p0=vec3(a0.xy,h.x),p1=vec3(a0.zw,h.y),p2=vec3(a1.xy,h.z),p3=vec3(a1.zw,h.w);
+ vec4 nr=tis(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));p0*=nr.x;p1*=nr.y;p2*=nr.z;p3*=nr.w;
+ vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;
+ return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
+`;
+const col=()=>new THREE.Color();
+const u={uT:{value:0},uAmp:{value:0},uLobe:{value:0},uF1:{value:1.3},uF2:{value:1.9},uSpd:{value:.25},uSwirl:{value:0},uPop:{value:0},uGlow:{value:1},
+ uDent:{value:0},uDir:{value:new THREE.Vector3(0,0,1)},uVoice:{value:0},uRing:{value:0},uCrumple:{value:0},uMilk:{value:0},uFA:{value:0},uFD:{value:12},uHits:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,1,0,-1))},uGD:{value:new THREE.Vector3(0,0,1)},uGP:{value:new THREE.Vector3()},uGA:{value:0},uHitA:{value:[0,0,0,0]},uFW:{value:1.4},uGK:{value:.8},uGN:{value:1},uCoreC:{value:new THREE.Vector3()},uCoreR:{value:.6},uEP:{value:new THREE.Vector3()},uEK:{value:2.6},uWaist:{value:0},uFS:{value:1.6},uFT:{value:0},
+ uTB:{value:col()},uTM:{value:col()},uTT:{value:col()},uRB:{value:col()},uRT:{value:col()},uRimS:{value:.8},uRimP:{value:3},uGlA:{value:.5},uGlD:{value:170},
+ uCA:{value:col()},uCB:{value:col()},uCC:{value:col()}};
+const UNI=`uniform vec3 uGD,uGP,uCoreC,uEP;uniform float uGA,uGK,uGN,uCoreR,uEK,uWaist;uniform vec4 uHits[4];uniform float uHitA[4];uniform float uT,uAmp,uLobe,uF1,uF2,uSpd,uSwirl,uPop,uGlow,uK,uShell,uRimS,uRimP,uGlA,uGlD,uDent,uVoice,uRing,uCrumple,uMilk,uFA,uFD,uFW,uFS,uFT;uniform vec3 uDir,uTB,uTM,uTT,uRB,uRT,uCA,uCB,uCC;`;
+const RAD=`
+float ridge(vec3 q){vec3 p=q*uFS;
+ vec3 w=vec3(sn(p*.8+vec3(0.,uFT,0.)),sn(p*.8+vec3(5.2,-uFT*.8,1.3)),0.);
+ return sin(sn(p+w*uFW)*uFD+uFT*1.5);}
+float rad(vec3 q){float t=uT*(uSpd+uSwirl*.15);
+ float r=1.+uK*(uAmp*.16*sn(q*uF1+vec3(t*.7,t*.5,-t*.4))+uLobe*.07*sn(q*uF2-vec3(t,t*.6,t*.3)));
+ float a=acos(clamp(dot(q,uDir),-1.,1.));
+ r-=uShell*uDent*.2*exp(-a*a*2.4);
+ r+=uShell*uDent*uVoice*.032*sin(a*17.-uT*10.)*exp(-a*1.6);
+ r+=uShell*uRing*.034*sin(a*9.-uT*8.)*(.35+.65*exp(-a*.7));
+ r-=uShell*uCrumple*(.1+.09*sn(q*3.2+vec3(7.)));
+ if(uShell>.5&&uFA>.001)r+=uFA*.02*ridge(q);
+ if(uShell>.5)for(int i=0;i<4;i++){vec4 h=uHits[i];if(h.w>=0.){float b=acos(clamp(dot(q,h.xyz),-1.,1.)),g=h.w;
+  r+=uHitA[i]*(-.1*exp(-b*b*20.)*exp(-g*4.)*cos(g*16.)*(1.-exp(-g*70.))+.04*sin(b*15.-g*13.)*exp(-g*2.2)*exp(-b*1.1)*smoothstep(g*.95+.3,g*.95,b));}}
+ return r;}
+vec3 grab(vec3 q){if(uShell<.5||uGA<.001)return vec3(0.);
+ float a=acos(clamp(dot(q,uGD),-1.,1.)),L=length(uGP),k=(5.5+L*13.*uGN)*uGK,w=exp(-a*a*k);
+ w=1.-pow(1.-w,2.6);
+ return (uGP*w-q*(.05*L*exp(-a*a*k*.3)))*uGA;}
+// two-finger spread: both ends bulge out along the finger axis (fat lobes), the middle draws in a little — taffy, not a flat pill
+vec3 ends(vec3 q){float L=length(uEP);if(uShell<.5||L<1e-4)return vec3(0.);vec3 ax=uEP/L;float c=dot(q,ax);
+ float ap=acos(clamp(c,-1.,1.)),am=acos(clamp(-c,-1.,1.)),wp=1.-pow(1.-exp(-ap*ap*uEK),2.2),wm=1.-pow(1.-exp(-am*am*uEK),2.2);
+ return uEP*(wp-wm)-q*uWaist*pow(max(0.,1.-c*c),3.);}
+vec3 pos(vec3 q){vec3 p=q*rad(q)+grab(q)+ends(q);
+ if(uShell>.5){vec3 d=p-uCoreC;float r=length(d),k=.06,rr=.5*(r+uCoreR+sqrt((r-uCoreR)*(r-uCoreR)+k*k));p=uCoreC+d*(rr/max(r,1e-4));}
+ return p;}`;
+const VN=`vec3 q=normalize(position);
+ vec3 t1=normalize(cross(q,abs(q.y)<.9?vec3(0,1,0):vec3(1,0,0))),t2=cross(q,t1);float e=uShell>.5&&uFA>.001?.01:.02;
+ vec3 Pp=pos(q),A=normalize(q+t1*e),B=normalize(q+t2*e);
+ vec3 objectNormal=normalize(cross(pos(A)-Pp,pos(B)-Pp));
+ vObj=q;`;
+function patch(m,k,isShell,frag){
+ m.onBeforeCompile=sh=>{
+  Object.assign(sh.uniforms,u);sh.uniforms.uK=k;sh.uniforms.uShell={value:isShell};
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+UNI+NOISE+'varying vec3 vObj;'+RAD)
+   .replace('#include <beginnormal_vertex>',VN).replace('#include <begin_vertex>','vec3 transformed=Pp;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+UNI+NOISE+`varying vec3 vObj;
+float hs(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}`);
+  for(const [a,b] of frag)sh.fragmentShader=sh.fragmentShader.replace(a,a+'\n'+b);
+ };
+}
+const geo=new THREE.IcosahedronGeometry(1,DET);
+const glass=new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,attenuationColor:col(),sheen:0,sheenColor:new THREE.Color(1,1,1),sheenRoughness:.5});
+const kShell={value:1},kCore={value:1};
+patch(glass,kShell,1,[['#include <color_fragment>',`float g=vObj.y*.5+.5+.15*sn(vObj*1.5+vec3(0.,uT*.15*(1.+uSwirl*3.),0.));
+ vec3 c=mix(uTB,uTM,smoothstep(.2,.55,g));c=mix(c,uTT,smoothstep(.6,.9,g));
+ diffuseColor.rgb=mix(c,vec3(.93,.94,.97),uMilk);`],
+ ['#include <emissivemap_fragment>',`float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),uRimP);
+ vec3 rc=mix(uRB,uRT,smoothstep(.3,.8,vObj.y*.5+.5));
+ totalEmissiveRadiance+=rc*fr*uRimS*(1.-uMilk*.7);
+ vec3 cell=floor(vObj*uGlD);totalEmissiveRadiance+=vec3(1.)*step(.994,hs(cell))*(.5+.5*sin(uT*4.+hs(cell+3.)*40.))*(uGlA+uPop*3.*step(.01,uGlA));`]]);
+const shell=new THREE.Mesh(geo,glass);
+const coreM=new THREE.MeshStandardMaterial({color:0x000000,roughness:1,metalness:0});
+patch(coreM,kCore,0,[['#include <emissivemap_fragment>',`float g=vObj.y*.5+.5+.25*sn(vObj*2.+vec3(uT*.3*(1.+uSwirl*3.),-uT*.2,0.));
+ vec3 c=mix(uCA,uCB,smoothstep(.08,.32,g));c=mix(c,uCC,smoothstep(.55,.9,g));
+ float fr=1.-abs(dot(normal,normalize(vViewPosition)));
+ totalEmissiveRadiance+=c*(1.1+.6*fr)*uGlow*(1.+uPop*1.5);`]]);
+const coreGeo=new THREE.IcosahedronGeometry(1,24);
+const coreGrp=new THREE.Group();const drops=[0,1,2].map(()=>{const m=new THREE.Mesh(coreGeo,coreM);coreGrp.add(m);return m;});
+// backdrop glows; uBase is written raw (sRGB) so the canvas lands exactly on the page colour
+const bgU={uT:u.uT,uA:{value:col()},uB:{value:col()},uBase:{value:col()},uS:{value:1},uI:{value:1},uAng:{value:0},uFlash:{value:col()},uGk:{value:1}};
+const bg=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.ShaderMaterial({uniforms:bgU,
+ vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec2 v;uniform float uT,uS,uI,uAng,uGk;uniform vec3 uA,uB,uBase,uFlash;void main(){vec2 p=v-.5;
+ float c=cos(uAng),s=sin(uAng);mat2 m=mat2(c,-s,s,c);
+ vec2 a=p-m*vec2(-.12+.03*sin(uT*.3),.1),b=p-m*vec2(.15,-.12+.03*cos(uT*.25));
+ vec3 col=uBase+((uA*exp(-dot(a,a)*28.)*.16+uB*exp(-dot(b,b)*30.)*.12)*uS*uI+uFlash*exp(-dot(p,p)*7.)*.45)*uGk;
+ gl_FragColor=vec4(col,1.);}`}));
+bg.position.z=-4;
+const grp=new THREE.Group();grp.add(shell,coreGrp);
+// two-finger layers: rollG (twist + pan) → sqG (squash along the finger axis) → sqInv (undo the axis turn) → orb
+const rollG=new THREE.Group(),sqG=new THREE.Group(),sqInv=new THREE.Group();rollG.add(sqG);sqG.add(sqInv);sqInv.add(grp);const introG=new THREE.Group();introG.add(rollG);sc.add(introG,bg);introG.scale.setScalar(.001);
+const key=new THREE.DirectionalLight(),back=new THREE.DirectionalLight(),side=new THREE.DirectionalLight();
+back.position.set(1,-3,-2);side.position.set(3,0,-1);sc.add(key,back,side);
+const cam=new THREE.PerspectiveCamera(32,1,.1,30);cam.position.set(0,0,5.4);
+
+function applyLook(){
+ const s=P.shell,c=P.core,l=P.light;
+ glass.thickness=s.thickness;glass.ior=s.ior;glass.dispersion=s.dispersion;
+ glass.clearcoat=s.clearcoat;glass.clearcoatRoughness=s.clearcoatRoughness;glass.iridescence=s.iridescence;glass.iridescenceIOR=s.iridescenceIOR;
+ glass.iridescenceThicknessRange=[s.iridMin,Math.max(s.iridMin+1,s.iridMax)];
+ glass.attenuationDistance=s.attenuationDistance;glass.envMapIntensity=s.envIntensity;
+ u.uRimS.value=s.rimStrength;u.uRimP.value=s.rimPower;u.uGlA.value=s.glitter;u.uGlD.value=s.glitterDensity;
+ kCore.value=c.deform;coreGrp.visible=c.visible;
+ u.uF1.value=P.shape.freq;u.uF2.value=P.shape.lobeFreq;u.uSpd.value=P.shape.speed;
+ R.toneMappingExposure=l.exposure;key.color.set(l.keyColor);back.color.set(l.backColor);back.intensity=l.back;side.color.set(l.sideColor);side.intensity=l.side;
+ bgU.uS.value=P.bg.glow;}
+function applyPal(){
+ u.uTB.value.copy(pal.tB);u.uTM.value.copy(pal.tM);u.uTT.value.copy(pal.tT);u.uRB.value.copy(pal.rB);u.uRT.value.copy(pal.rT);
+ glass.attenuationColor.copy(pal.att);u.uCA.value.copy(pal.cA);u.uCB.value.copy(pal.cB);u.uCC.value.copy(pal.cC);
+bgU.uA.value.copy(pal.gA);bgU.uB.value.copy(pal.gB);}
+applyLook();applyPal();
+
+/* ================= theme ================= */
+const THEMES={dark:{hex:'#191817',gk:0},light:{hex:PAL[pi].bg,gk:0}};
+for(const k in THEMES){const T=THEMES[k];T.lin=C(T.hex);T.raw=C(T.hex).convertLinearToSRGB();}
+let theme=store.get('orb-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+const bgLin=THEMES[theme].lin.clone(),bgRaw=THEMES[theme].raw.clone();let gk=THEMES[theme].gk;
+function setLabel(anim){const p=PAL[pi],L=$('label'),R_=document.documentElement.style;
+ THEMES.light.hex=p.bg;THEMES.light.lin=C(p.bg);THEMES.light.raw=C(p.bg).convertLinearToSRGB();
+ if(theme==='light'){R_.setProperty('--bg',p.bg);document.querySelector('meta[name=theme-color]').content=p.bg;}else R_.setProperty('--bg','#191817');
+ R_.setProperty('--label',p.ink[theme==='light'?0:1]);
+ if(!anim){L.textContent=p.n;return;}L.classList.add('swap');clearTimeout(setLabel.h);setLabel.h=setTimeout(()=>{L.textContent=p.n;L.classList.remove('swap');},220);}
+function applyTheme(){document.documentElement.dataset.theme=theme;
+ document.querySelector('meta[name=theme-color]').content=THEMES[theme].hex;
+ const b=$('themeBtn');b.setAttribute('aria-pressed',theme==='light');b.setAttribute('aria-label',theme==='light'?'Switch to dark theme':'Switch to light theme');setLabel(false);}
+applyTheme();
+
+/* ================= audio: synthesized, unlocked on the first touch ================= */
+const AU={ctx:null,out:null,muted:store.get('orb-muted')==='1',hum:null,noise:null};
+function unlock(){
+ if(AU.ctx){if(AU.ctx.state!=='running')AU.ctx.resume().catch(()=>{});return;}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ const ctx=new AC({latencyHint:'interactive'});AU.ctx=ctx;
+ const cmp=ctx.createDynamicsCompressor();cmp.threshold.value=-16;cmp.knee.value=10;cmp.ratio.value=4;cmp.attack.value=.002;cmp.release.value=.18;
+ AU.out=ctx.createGain();AU.out.gain.value=AU.muted?0:.85;AU.out.connect(cmp);cmp.connect(ctx.destination);
+ const sb=ctx.createBufferSource();sb.buffer=ctx.createBuffer(1,1,22050);sb.connect(ctx.destination);sb.start(0); // iOS kick
+ const nb=ctx.createBuffer(1,ctx.sampleRate*.25,ctx.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=nb;
+ ctx.resume().catch(()=>{});}
+const live=()=>AU.ctx&&!AU.muted;
+// warm gelatin "bloop": sine flicking upward in pitch through a closing low-pass
+function synthBloop(s=1,delay=0,ratio=1){if(!live())return;const c=AU.ctx,t=c.currentTime+.005+delay,f=(250+Math.random()*30)*ratio;
+ const o=c.createOscillator(),o2=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain(),g2=c.createGain();
+ o.type='sine';o2.type='sine';
+ o.frequency.setValueAtTime(f*.6,t);o.frequency.exponentialRampToValueAtTime(f*1.6,t+.05);o.frequency.exponentialRampToValueAtTime(f*1.3,t+.22);
+ o2.frequency.setValueAtTime(f*1.2,t);o2.frequency.exponentialRampToValueAtTime(f*3.1,t+.05);
+ lp.type='lowpass';lp.Q.value=1.4;lp.frequency.setValueAtTime(2600,t);lp.frequency.exponentialRampToValueAtTime(700,t+.25);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5*s,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.3);
+ g2.gain.value=.12;o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(AU.out);
+ o.start(t);o2.start(t);o.stop(t+.32);o2.stop(t+.32);}
+// stretchy hum: detuned low sines beating; pitch and brightness follow the pull
+function synthHumStart(){if(!AU.ctx||AU.hum)return;const c=AU.ctx,t=c.currentTime;
+ const o1=c.createOscillator(),o2=c.createOscillator(),o3=c.createOscillator(),lfo=c.createOscillator(),lg=c.createGain(),lp=c.createBiquadFilter(),g=c.createGain(),g3=c.createGain();
+ o1.type='sine';o2.type='sine';o3.type='triangle';o1.frequency.value=72;o2.frequency.value=72.6;o3.frequency.value=144.4;g3.gain.value=.25;
+ lfo.frequency.value=5.2;lg.gain.value=1.6;lfo.connect(lg);lg.connect(o1.frequency);lg.connect(o2.frequency);
+ lp.type='lowpass';lp.frequency.value=320;lp.Q.value=4;
+ g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(AU.muted?0:.09,t,.05);
+ o1.connect(lp);o2.connect(lp);o3.connect(g3);g3.connect(lp);lp.connect(g);g.connect(AU.out);
+ [o1,o2,o3,lfo].forEach(o=>o.start(t));AU.hum={o1,o2,o3,lp,g,all:[o1,o2,o3,lfo]};}
+function synthHumSet(d){const h=AU.hum;if(!h)return;const t=AU.ctx.currentTime,f=70+d*62;
+ h.o1.frequency.setTargetAtTime(f,t,.04);h.o2.frequency.setTargetAtTime(f*1.009,t,.04);h.o3.frequency.setTargetAtTime(f*2.006,t,.04);
+ h.lp.frequency.setTargetAtTime(300+d*650,t,.05);h.g.gain.setTargetAtTime(.07+d*.07,t,.05);}
+function synthHumStop(){const h=AU.hum;if(!h)return;AU.hum=null;const t=AU.ctx.currentTime;h.g.gain.cancelScheduledValues(t);h.g.gain.setTargetAtTime(0,t,.03);h.all.forEach(o=>o.stop(t+.25));}
+// "boing-pop": pop transient, then a resonant sine whose vibrato decays and whose tremolo matches the visual bounce rate
+function synthBoing(m,bounceHz){if(!live())return;const c=AU.ctx,t=c.currentTime+.003,base=150+m*70;
+ const n=c.createBufferSource(),bp=c.createBiquadFilter(),ng=c.createGain();
+ n.buffer=AU.noise;bp.type='bandpass';bp.frequency.value=1600+m*900;bp.Q.value=1.3;
+ ng.gain.setValueAtTime(.4*(.5+.5*m),t);ng.gain.exponentialRampToValueAtTime(.0001,t+.04);n.connect(bp);bp.connect(ng);ng.connect(AU.out);n.start(t);n.stop(t+.06);
+ const o=c.createOscillator(),o2=c.createOscillator(),lfo=c.createOscillator(),lg=c.createGain(),trem=c.createOscillator(),tg=c.createGain(),am=c.createGain(),
+  lp=c.createBiquadFilter(),g=c.createGain(),g2=c.createGain();
+ o.type='sine';o2.type='triangle';
+ o.frequency.setValueAtTime(base*2,t);o.frequency.exponentialRampToValueAtTime(base,t+.05);o.frequency.setTargetAtTime(base*1.18,t+.06,.35);
+ o2.frequency.setValueAtTime(base*4,t);o2.frequency.exponentialRampToValueAtTime(base*2.01,t+.05);g2.gain.value=.18;
+ lfo.frequency.setValueAtTime(16,t);lfo.frequency.exponentialRampToValueAtTime(8,t+.8);
+ lg.gain.setValueAtTime(base*.32,t+.04);lg.gain.exponentialRampToValueAtTime(1,t+.85);lfo.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);
+ trem.frequency.value=bounceHz;tg.gain.setValueAtTime(.4,t);tg.gain.exponentialRampToValueAtTime(.02,t+1.1);am.gain.value=.6;trem.connect(tg);tg.connect(am.gain);
+ lp.type='lowpass';lp.Q.value=7;lp.frequency.setValueAtTime(2400,t);lp.frequency.exponentialRampToValueAtTime(650,t+.9);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5*(.45+.55*m),t+.006);g.gain.setTargetAtTime(0,t+.03,.26);
+ o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(am);am.connect(g);g.connect(AU.out);
+ [o,o2,lfo,trem].forEach(x=>{x.start(t);x.stop(t+1.5);});}
+function synthSlosh(){if(!live())return;const c=AU.ctx,t=c.currentTime,n=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();
+ n.buffer=AU.noise;n.loop=true;bp.type='bandpass';bp.Q.value=1.6;bp.frequency.setValueAtTime(380,t);bp.frequency.exponentialRampToValueAtTime(900,t+.22);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.08);g.gain.exponentialRampToValueAtTime(.0001,t+.32);n.connect(bp);bp.connect(g);g.connect(AU.out);n.start(t);n.stop(t+.35);}
+function synthSquish(){if(!live())return;const c=AU.ctx,t=c.currentTime,n=c.createBufferSource(),lp=c.createBiquadFilter(),g=c.createGain(),o=c.createOscillator(),og=c.createGain();
+ n.buffer=AU.noise;lp.type='lowpass';lp.Q.value=3;lp.frequency.setValueAtTime(2000,t);lp.frequency.exponentialRampToValueAtTime(450,t+.14);
+ g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.0001,t+.16);n.connect(lp);lp.connect(g);g.connect(AU.out);n.start(t);n.stop(t+.18);
+ o.type='sine';o.frequency.setValueAtTime(320,t);o.frequency.exponentialRampToValueAtTime(170,t+.12);og.gain.setValueAtTime(.18,t);og.gain.exponentialRampToValueAtTime(.0001,t+.15);
+ o.connect(og);og.connect(AU.out);o.start(t);o.stop(t+.17);}
+/* ---------- sample layer: wet / squishy set rendered for this page (sfx/); synth above stays as the fallback ---------- */
+const SFX={files:{tap:'sfx/tap.mp3',release:'sfx/release.mp3',palette:'sfx/palette.mp3',theme:'sfx/theme.mp3',reveal:'sfx/reveal.mp3',stretch:'sfx/stretch.wav',slosh:'sfx/slosh.mp3',nip:'sfx/nip.mp3'},buf:{},loop:null};
+{const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+ if(OAC)for(const [k,url] of Object.entries(SFX.files))fetch(url).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>new OAC(1,1,44100).decodeAudioData(a,ok,no))).then(b=>{SFX.buf[k]=b;}).catch(()=>{});}
+function play(k,{gain=1,rate=1,delay=0}={}){if(!live()||!SFX.buf[k])return false;const c=AU.ctx,src=c.createBufferSource(),g=c.createGain();
+ src.buffer=SFX.buf[k];src.playbackRate.value=rate;g.gain.value=gain;src.connect(g);g.connect(AU.out);src.start(c.currentTime+.002+delay);return true;}
+function bloop(s=1,delay=0,ratio=1){if(!play('tap',{gain:Math.min(1,.35+.65*s),rate:cl(ratio,.6,1.8),delay}))synthBloop(s,delay,ratio);}
+function boing(m,hz){if(!play('release',{gain:.5+.5*m,rate:1.08-.22*m}))synthBoing(m,hz);}       // bigger stretch → lower, fuller schlop (its blorps follow the bounce)
+function slosh(){if(!play('slosh',{gain:.7}))synthSlosh();}
+function squish(){if(!play('nip',{gain:.85}))synthSquish();}
+function humStart(){if(!AU.ctx)return;if(!SFX.buf.stretch)return synthHumStart();if(SFX.loop)return;
+ const c=AU.ctx,src=c.createBufferSource(),g=c.createGain(),t=c.currentTime;src.buffer=SFX.buf.stretch;src.loop=true;src.playbackRate.value=.85;
+ g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(AU.muted?0:.35,t,.05);src.connect(g);g.connect(AU.out);src.start(t);SFX.loop={src,g};}
+function humSet(d){if(!SFX.loop)return synthHumSet(d);const t=AU.ctx.currentTime;
+ SFX.loop.src.playbackRate.setTargetAtTime(.85+.55*d,t,.05);SFX.loop.g.gain.setTargetAtTime(.3+.45*d,t,.05);}   // pitch rises with the pull
+function humStop(){if(!SFX.loop)return synthHumStop();const {src,g}=SFX.loop,t=AU.ctx.currentTime;SFX.loop=null;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.04);src.stop(t+.3);}
+function chime(){[1,1.26,1.5,2].forEach((r,i)=>bloop(.75-i*.08,i*.11,r*1.1));}
+function setMuted(m){AU.muted=m;store.set('orb-muted',m?'1':'0');
+ const b=$('soundBtn');b.setAttribute('aria-pressed',m);b.setAttribute('aria-label',m?'Unmute sound':'Mute sound');
+ if(AU.ctx){AU.out.gain.setTargetAtTime(m?0:.85,AU.ctx.currentTime,.03);if(m)humStop();}}
+setMuted(AU.muted);
+document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;if(document.hidden)AU.ctx.suspend();else AU.ctx.resume().catch(()=>{});});
+
+/* ================= first interaction: unlock audio, retire the hint ================= */
+let touched=false;
+function firstTouch(){unlock();if(touched)return;touched=true;}
+['pointerdown','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,firstTouch,{capture:true}));
+['gesturestart','gesturechange','dblclick','contextmenu'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+
+/* ================= dock + top controls ================= */
+$('swatches').innerHTML=PAL.map((p,i)=>`<button class="sw" data-i="${i}" aria-pressed="${i===pi}" aria-label="${p.n}" title="${p.n}" style="--c:${p.sw.c};--p:${p.sw.p};--e:${p.sw.e};--r:${p.sw.r}"></button>`).join('');
+function setPalette(i){if(i===pi&&!tw)return;pi=i;store.set('orb-palette-v4',i);
+ document.querySelectorAll('.sw').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));setLabel(true);
+ const f={};KEYS.forEach(k=>f[k]=pal[k].clone());tw={t0:performance.now(),f,to:PAL[i].c};if(!play('palette',{gain:.6}))synthBloop(.55,0,1.15);}
+$('swatches').addEventListener('click',e=>{const b=e.target.closest('.sw');if(b)setPalette(+b.dataset.i);});
+$('themeBtn').addEventListener('click',()=>{play('theme',{gain:.5});theme=theme==='dark'?'light':'dark';store.set('orb-theme',theme);applyTheme();});
+$('soundBtn').addEventListener('click',()=>{setMuted(!AU.muted);if(!AU.muted)bloop(.6);});
+let vibeT=-1,kicks=[];
+
+/* ================= sizing ================= */
+const stage=$('gl');
+function resize(){const w=stage.clientWidth||innerWidth,h=stage.clientHeight||innerHeight;if(!w||!h)return;
+ R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));R.setSize(w,h,false);
+ const asp=w/h,Vh=Math.max(1.85/asp,1.9);
+ cam.aspect=asp;cam.fov=2*Math.atan(Vh/5.4)*180/Math.PI;cam.position.y=-.19*Vh;cam.updateProjectionMatrix();
+ placeLabel(h,Vh);}
+// name sits 32px under the orb's resting edge, on every screen size (orb radius 1 → px; centre is .19·Vh above the middle)
+let labelTop=0,lblH=0,lblVh=1;
+function placeLabel(h,Vh){lblH=h;lblVh=Vh;labelTop=h/2-.19*h/2+(1/Vh)*(h/2)+32;$('label').style.top=labelTop+'px';
+ const orbBottom=labelTop-32;document.documentElement.style.setProperty('--hint-b',Math.max(12,Math.min(110,h-orbBottom-24-20))+'px');}
+new ResizeObserver(resize).observe(stage);addEventListener('orientationchange',()=>setTimeout(resize,250));resize();
+
+/* ================= interaction state (attention + energy, from the Orb model) ================= */
+const hist=[];let lagE=0,flowA=0,flowT=0;const flashCol=new THREE.Color();
+const coreOff=new THREE.Vector3(),tgtOff=new THREE.Vector3(),toCam=new THREE.Vector3(),qi=new THREE.Quaternion(),wp=new THREE.Vector3();
+let ang=0,last=performance.now(),t0=last,rot=0,sy=1,vy=0,pop=0,flash=0;
+let A=.6,En=0,asleep=false,lastAct=-1e9,scrollV=0,rollX=0,pd=null,hitI=0,drag=null,rx=.2,ry=0,vr=0;
+const ptr={x:0,y:0,on:false,lx:0,ly:0,lt:0};
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),sph=new THREE.Sphere(),hp=new THREE.Vector3(),wpt=new THREE.Vector3(),lean=new THREE.Vector3(),tmpQ=new THREE.Quaternion();
+function act(x){lastAct=performance.now();if(asleep&&x>.3)wake();A=Math.max(A,x);}
+function wake(){asleep=false;vy-=2.4*P.shape.squash;pop=Math.max(pop,.5);bloop(.45,0,1.5);}
+function addHit(dir,amp){const h=u.uHits.value[hitI];h.set(dir.x,dir.y,dir.z,0);u.uHitA.value[hitI]=amp;hitI=(hitI+1)%4;}
+function hitTest(cx,cy,out){const r=stage.getBoundingClientRect();ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);
+ ray.setFromCamera(ndc,cam);grp.getWorldPosition(sph.center);sph.radius=1.03*Math.max(grp.scale.x,grp.scale.y)*Math.max(PN.sq,1/Math.sqrt(PN.sq));return ray.ray.intersectSphere(sph,out);}
+// press on the jelly: held 180 ms or dragged → it sticks to the finger
+const G={on:false,pend:null,c:new THREE.Vector3(),dir:new THREE.Vector3(),fx:0,fy:0,t:0},gP=new THREE.Vector3(),gV=new THREE.Vector3(),gT=new THREE.Vector3(),gTmp=new THREE.Vector3();let gAmt=0;
+const KR=380,BOUNCE_HZ=Math.sqrt(KR)/(2*Math.PI);
+const PULL_MAX=1.45,PULL_SNAP=2.5;   // one-finger pull: long, gooey stretch
+function grabStart(){const p=G.pend;if(!p||two)return;G.pend=null;G.on=true;u.uGK.value=.45;u.uGN.value=.35; /* fat, gooey lobe */did('pull');G.t=performance.now();G.c.copy(p.pt);grp.getWorldPosition(gTmp);G.dir.copy(p.pt).sub(gTmp).normalize();
+ drag=null;vr=0;gAmt=1;act(1);stage.classList.add('grabbing');humStart();}
+function grabEnd(snapped){if(!G.on)return;G.on=false;stage.classList.remove('grabbing');humStop();
+ shell.updateMatrixWorld();shell.getWorldQuaternion(tmpQ).invert();
+ const m=cl(gP.length()/PULL_MAX);
+ addHit(gTmp.copy(G.dir).applyQuaternion(tmpQ).normalize(),snapped?1:.75);En=Math.min(1,En+.4);
+ if(m>.08||snapped){boing(snapped?1:m,BOUNCE_HZ);buzz(12);pop=Math.max(pop,.4*m);
+  const k=snapped?1:m;if(!(two&&two.mode==='pinch')){PN.ang=Math.atan2(gP.y,gP.x);PN.sqV+=2.6*k;}vy+=-.5*k;}}   // body elongates toward the release, then wobbles
+function poke(cx,cy,amp){const r=stage.getBoundingClientRect();ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);
+ ray.setFromCamera(ndc,cam);grp.getWorldPosition(sph.center);sph.radius=1.05*Math.max(grp.scale.x,grp.scale.y);
+ if(!ray.ray.intersectSphere(sph,hp))return false;shell.worldToLocal(hp);hp.normalize();addHit(hp,amp);
+ En=Math.min(1,En+.25);act(1);buzz(12);bloop(1,0,.85+.3*(hp.y+1)/2);did('tap');
+ if(!hasStretched&&revealed&&++quickTaps>=3){quickTaps=0;showHint('stretch','press & pull to stretch',4000);}return true;}
+function typePoke(){shell.updateMatrixWorld();shell.getWorldQuaternion(tmpQ).invert();grp.getWorldPosition(wpt);
+ lean.copy(cam.position).sub(wpt).normalize().applyQuaternion(tmpQ);lean.x+=(Math.random()-.5)*1.1;lean.y+=(Math.random()-.5)*1.1;lean.normalize();
+ addHit(lean,.4);En=Math.min(1,En+.07);act(.8);const pent=[1,1.12,1.26,1.5,1.68];bloop(.3,0,pent[Math.floor(Math.random()*5)]*1.6);}
+const onUI=t=>t&&t.closest&&t.closest('button,nav,.top');
+const pts=new Map();let two=null,lockTwo=false;
+const PN={sq:1,sqV:0,sqT:1,ang:0,wheel:0,roll:0,rollV:0,pan:new THREE.Vector2(),panV:new THREE.Vector2(),panT:new THREE.Vector2(),panning:false,panFar:false};
+const NIP={on:false,amt:0,dir:new THREE.Vector3()};
+const pxW=()=>2*lblVh/Math.max(1,lblH);                                        // screen px → world units at the orb
+function twoState(){const [a,b]=two.ids.map(i=>pts.get(i));const dx=b.x-a.x,dy=b.y-a.y;return {d:Math.hypot(dx,dy),ang:Math.atan2(dy,dx),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};}
+function startTwo(){
+ if(G.pend)G.pend=null;if(G.on)grabEnd(false);drag=null;pd=null;stage.classList.remove('grabbing');
+ two={ids:[...pts.keys()].slice(0,2),mode:null};const S=twoState();Object.assign(two,{d0:S.d,a0:S.ang,la:S.ang,c0x:S.cx,c0y:S.cy,lt:performance.now()});
+ const [a,b]=two.ids.map(i=>pts.get(i)),h1=new THREE.Vector3(),h2=new THREE.Vector3();
+ if(S.d<90&&hitTest(a.x,a.y,h1)&&hitTest(b.x,b.y,h2)){                         // cấu candidate: decided by the first motion (close → nip, open → stretch)
+  grp.getWorldPosition(gTmp);two.nipDir=h1.clone().add(h2).multiplyScalar(.5).sub(gTmp).normalize();}}
+function startNip(){two.mode='nip';NIP.on=true;NIP.amt=0;NIP.dir.copy(two.nipDir);
+ G.dir.copy(NIP.dir);u.uGK.value=2.4;u.uGN.value=1;gAmt=1;squish();act(1);did('nip');hideHint('nip');}
+function lockTwoMode(m){two.mode=m;act(1);
+ if(m==='pinch'){humStart();did('pinch');hideHint('pinch');}
+ if(m==='twist'){did('twist');hideHint('twist');}
+ if(m==='pan'){PN.panning=true;slosh();did('pan');hideHint('pan');}}
+function moveTwo(){const S=twoState();
+ if(!two.mode){if(two.nipDir&&two.d0-S.d>6)startNip();else if(Math.abs(S.d-two.d0)>12)lockTwoMode('pinch');else if(Math.abs(wrapA(S.ang-two.a0))>.175)lockTwoMode('twist');else if(Math.hypot(S.cx-two.c0x,S.cy-two.c0y)>12)lockTwoMode('pan');}
+ if(two.mode==='pinch'){const r=S.d/Math.max(20,two.d0);                        // squeeze along the finger axis, rubber-banded past 0.8–1.25
+  PN.sqT=r<1?(r<.8?.8-(.8-r)*.25:r):1+1*Math.tanh((r-1)*1.1/1);PN.sqT=cl(PN.sqT,.7,2); /* spread: the jelly is pulled out along the fingers, up to ~1.7× */PN.ang=-S.ang;humSet(cl(Math.abs(1-PN.sq)*(PN.sq>1?.9:3.5)));}
+ if(two.mode==='twist'){const d=wrapA(S.ang-two.la),n=performance.now();PN.roll-=d;PN.rollV=-d*Math.min(1,16/Math.max(8,n-two.lt));two.lt=n;}
+ if(two.mode==='pan'){let x=(S.cx-two.c0x)*pxW(),y=-(S.cy-two.c0y)*pxW();const M=.25*Math.min(innerWidth,innerHeight)*pxW(),L=Math.hypot(x,y);
+  if(L>1e-4){const k=M*Math.tanh(L/M)/L;x*=k;y*=k;}PN.panT.set(x,y);}
+ if(two.mode==='nip'){const r=S.d/Math.max(20,two.d0);NIP.amt=cl((1-r)/.6);
+  if(r<.35){endTwo(true);return;}}                                                    // squeezed too hard: it slips out of the fingers
+ two.la=S.ang;}
+function endTwo(slip){if(!two)return;const m=two.mode;
+ if(m==='pinch'){humStop();const k=cl(Math.abs(1-PN.sq)*(PN.sq>1?1.2:4));PN.sqT=1;if(k>.08){boing(k,Math.sqrt(180)/6.283);buzz(12);}}
+ if(m==='pan'){PN.panning=false;PN.panFar=PN.pan.length()>.15;}
+ if(m==='nip'){NIP.on=false;const k=slip?1:cl(NIP.amt*1.2);if(k>.05){boing(k,BOUNCE_HZ);buzz(12);}if(slip){vy+=-2.2;pop=Math.max(pop,.8);}
+  shell.updateMatrixWorld();shell.getWorldQuaternion(tmpQ).invert();addHit(gTmp.copy(NIP.dir).applyQuaternion(tmpQ).normalize(),slip?1:.7);}
+ two=null;lockTwo=true;}
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+addEventListener('pointermove',e=>{G.fx=e.clientX;G.fy=e.clientY;
+ if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ const r=stage.getBoundingClientRect(),n=performance.now();
+ ptr.x=cl((e.clientX-r.left)/r.width*2-1,-1.8,1.8);ptr.y=cl(-((e.clientY-r.top)/r.height*2-1),-1.8,1.8);
+ if(e.pointerType==='mouse'||pd||two)ptr.on=true;
+ const sp=Math.hypot(e.clientX-ptr.lx,e.clientY-ptr.ly)/Math.max(8,n-ptr.lt);ptr.lx=e.clientX;ptr.ly=e.clientY;ptr.lt=n;
+ En=Math.min(1,En+Math.min(sp*.012,.05));act(Math.abs(ptr.x)<1.2&&Math.abs(ptr.y)<1.2?.65:.35);
+ if(two){if(two.ids.includes(e.pointerId))moveTwo();return;}
+ if(!pd||e.pointerId!==pd.id)return;
+ if(G.pend&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>6)grabStart();          // press & drag on the jelly
+ if(drag&&!G.on){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+  if(drag.pan){PN.panning=true;const M=.25*Math.min(innerWidth,innerHeight)*pxW();PN.panT.x=cl(PN.panT.x+dx*pxW(),-M,M);PN.panT.y=cl(PN.panT.y-dy*pxW(),-M,M);did('pan');}
+  else{quickTaps=0;vr=dx*.008;ry+=vr;rx=Math.max(-1.2,Math.min(1.2,rx+dy*.006));if(Math.abs(dx)+Math.abs(dy)>2){did('spin');hideHint('spin');}}}},{passive:true});
+stage.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{stage.setPointerCapture(e.pointerId);}catch(_){}
+ hideHint();lastTouch=performance.now();
+ if(!revealed&&hitTest(e.clientX,e.clientY,hp))reveal();if(e.pointerType!=='mouse')ptr.on=true;
+ if(pts.size===2&&!two&&!lockTwo){startTwo();return;}
+ if(pts.size>1||lockTwo||pd)return;
+ G.fx=e.clientX;G.fy=e.clientY;pd={id:e.pointerId,x:e.clientX,y:e.clientY};
+ if(!e.shiftKey&&hitTest(e.clientX,e.clientY,gTmp))G.pend={t:performance.now(),x:e.clientX,y:e.clientY,pt:gTmp.clone()};
+ else{drag={x:e.clientX,y:e.clientY,pan:e.shiftKey};if(e.shiftKey){PN.panT.copy(PN.pan);slosh();}stage.classList.add('grabbing');}});
+function endPointer(e,cancel){if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+ if(two&&two.ids.includes(e.pointerId))endTwo(false);
+ if(pts.size===0)lockTwo=false;
+ if(!pd||e.pointerId!==pd.id)return;
+ if(G.on)grabEnd(false);
+ else if(G.pend&&!cancel)poke(e.clientX,e.clientY,1);                         // quick tap (< 180 ms)
+ if(drag&&drag.pan){PN.panning=false;PN.panFar=PN.pan.length()>.15;}
+ G.pend=null;drag=null;pd=null;stage.classList.remove('grabbing');if(e.pointerType!=='mouse')ptr.on=false;}
+stage.addEventListener('pointerup',e=>endPointer(e,false));
+stage.addEventListener('pointercancel',e=>endPointer(e,true));
+stage.addEventListener('lostpointercapture',e=>endPointer(e,true));
+document.documentElement.addEventListener('mouseleave',()=>{ptr.on=false;});
+// mouse wheel / trackpad pinch = squeeze (desktop stand-in for pinch)
+stage.addEventListener('wheel',e=>{PN.wheel=cl(PN.wheel-e.deltaY*(e.ctrlKey?.006:.0012),-.2,.25);PN.ang=0;act(.6);did('pinch');hideHint('pinch');},{passive:true});
+
+/* ================= hints: a short line now and then, for gestures not tried yet ================= */
+const fine=matchMedia('(pointer:fine)').matches;
+const HINTS=fine?[['pinch','scroll to squeeze it'],['spin','drag around it to spin'],['pan','shift + drag to move it']]
+ :[['pinch','pinch to squeeze it'],['twist','twist two fingers to spin it'],['pan','drag with two fingers to move it'],['nip','nip it between two fingers']];
+const doneG=new Set();let hintKey=null,hintUntil=0,hintNext=Infinity;
+function showHint(k,txt,ms){const el=$('hint');hintKey=k;hintUntil=performance.now()+ms;el.textContent=txt;el.classList.add('on');}
+function did(k){doneG.add(k);}
+function hideHint(k){if(hintKey&&hintKey!=='intro'&&(!k||k===hintKey)){$('hint').classList.remove('on');hintKey=null;}}
+function hintTick(now,idle){
+ if(hintKey&&now>hintUntil){$('hint').classList.remove('on');hintKey=null;hintNext=Math.max(hintNext,now+14000);}
+ if(!revealed||hintKey||now<hintNext||pts.size||idle<4000)return;
+ const todo=HINTS.filter(([k])=>!doneG.has(k)),[k,txt]=todo.length?todo[0]:HINTS[Math.floor(Math.random()*HINTS.length)];
+ showHint(k,txt,3600);hintNext=now+3600+(todo.length?14000:45000);}
+/* ================= progressive onboarding ================= */
+let revealed=false,hasStretched=false,quickTaps=0,lastTouch=performance.now(),lastNudge=0,introShown=false;
+function reveal(){if(revealed)return;revealed=true;unlock();play('reveal',{gain:.55,delay:.05});
+ const el=$('hint');if(hintKey==='intro'){el.classList.remove('on');hintKey=null;}      // "interact with me" is gone for good
+ document.body.classList.remove('intro');document.body.classList.add('revealed');
+ document.querySelectorAll('.top,.dock').forEach(n=>n.removeAttribute('inert'));hintNext=performance.now()+14000;}
+function nudge(){shell.updateMatrixWorld();shell.getWorldQuaternion(tmpQ).invert();     // an autonomous little poke, inviting a touch
+ lean.set((Math.random()-.5)*1.2,(Math.random()-.2)*.9,1).normalize().applyQuaternion(tmpQ);addHit(lean,.5);En=Math.min(1,En+.12);}
+function onboardTick(now){
+ if(!revealed){
+  if(!introShown&&now-t0>1500){introShown=true;showHint('intro','interact with me',1e12);}
+  if(now-t0>1700&&now-lastTouch>3000&&now-lastNudge>3200){lastNudge=now;nudge();}}}
+addEventListener('keydown',e=>{if(onUI(e.target))return;if(e.key.length===1||e.key==='Backspace')typePoke();});
+
+/* ================= loop ================= */
+const ease=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+function interFrame(now,dt,t){
+ const sh=P.shape,c=P.core,s=P.shell,fl=P.flow;
+ // palette tween (0.8 s) + theme fade
+ if(tw){const p=Math.min(1,(now-tw.t0)/800),e=ease(p);KEYS.forEach(k=>pal[k].copy(tw.f[k]).lerp(tw.to[k],e));applyPal();if(p>=1)tw=null;}
+ const kt=1-Math.exp(-dt*6),T=THEMES[theme];bgLin.lerp(T.lin,kt);bgRaw.lerp(T.raw,kt);gk+=(T.gk-gk)*kt;
+ sc.background.copy(bgLin);bgU.uBase.value.copy(bgRaw);bgU.uGk.value=gk;
+ // vibe: scheduled happy hops + glow envelope
+ let vb=0;if(vibeT>=0){const e=(now-vibeT)/1000;if(e>2.6)vibeT=-1;else vb=Math.min(1,e/.15)*(e<1.3?1:1-(e-1.3)/1.3);
+  while(kicks.length&&e>=kicks[0][0])vy+=kicks.shift()[1];if(vb>0){pop=Math.max(pop,vb*.9);En=Math.max(En,vb);}}
+ const idle=now-lastAct,breath=.5+.5*Math.sin(t*2*Math.PI*.16-1.57);
+ if(idle<6000)A+=(Math.max(.45,Math.min(A,1))-A)*(1-Math.exp(-dt*.6));else A*=Math.exp(-dt*.45);
+ A*=idle>700?Math.exp(-dt*.08):1;
+ if(!asleep&&A<.1&&idle>6000)asleep=true;
+ scrollV*=Math.exp(-dt*5);
+ En=Math.max(En*Math.exp(-dt*1.3),cl(Math.abs(scrollV)/2600),cl(Math.abs(vr)*9));
+ const E=En;
+ // core: leans toward the pointer, sinks when attention fades
+ grp.updateMatrixWorld();grp.getWorldPosition(wp);
+ wpt.set(ptr.x,ptr.y,.5).unproject(cam).sub(cam.position).normalize();
+ const tz=-cam.position.z/wpt.z;wpt.multiplyScalar(tz).add(cam.position);
+ const dist=Math.hypot(wpt.x-wp.x,wpt.y-wp.y),prox=ptr.on?cl(1.35-dist/1.7):0;
+ lean.set(wpt.x-wp.x,wpt.y-wp.y,1.7).normalize();
+ grp.getWorldQuaternion(qi).invert();toCam.copy(cam.position).sub(wp).normalize().applyQuaternion(qi);
+ if(ptr.on){tgtOff.copy(lean).applyQuaternion(qi).multiplyScalar(.3*A);}else tgtOff.copy(toCam).multiplyScalar(.1*A);
+ tgtOff.y-=.34*(1-A);
+ coreOff.lerp(tgtOff,1-Math.exp(-dt*5));coreGrp.position.copy(coreOff);
+ const sz=P.core.size*(.62+.38*A)*(1+vb*.12*Math.abs(Math.sin(t*7.5)));drops.forEach((d,i)=>{d.visible=i===0;d.position.set(0,0,0);d.scale.setScalar(sz);});
+ // sticky pull: follows the finger with viscous lag, rubber-bands, snaps if overstretched
+ if(G.pend&&now-G.pend.t>180)grabStart();
+ if(G.on){const r=stage.getBoundingClientRect();ndc.set((G.fx-r.left)/r.width*2-1,-(G.fy-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
+  const d=ray.ray.direction,o=ray.ray.origin,tt=(G.c.z-o.z)/d.z;gT.copy(d).multiplyScalar(tt).add(o).sub(G.c);
+  const L=gT.length(),maxL=PULL_MAX;
+  if(L>PULL_SNAP)grabEnd(true);
+  else{gT.multiplyScalar(L>1e-4?maxL*Math.tanh(L/maxL)/L:0);const hold=cl((now-G.t)/600);gT.addScaledVector(G.dir,.1+.18*hold);gT.z+=.16*hold;
+   En=Math.max(En,cl(L*.3));}}
+ if(NIP.on){toCam.copy(cam.position).sub(wp).normalize();gT.copy(NIP.dir).multiplyScalar(.35).add(toCam.multiplyScalar(.65)).normalize().multiplyScalar(.08+.5*NIP.amt);G.dir.copy(NIP.dir);}
+ if(!G.on&&!NIP.on)gT.set(0,0,0);
+ // release spring: light damping so the snap-back overshoots and jiggles 3–4 times
+ const held=G.on||NIP.on,K=held?170:KR,D=held?13:7.5;gV.addScaledVector(gTmp.copy(gT).sub(gP),K*dt);gV.multiplyScalar(Math.exp(-D*dt));gP.addScaledVector(gV,dt);
+ if(!held&&gP.lengthSq()<1e-6&&gV.lengthSq()<1e-5){gAmt=0;gP.set(0,0,0);gV.set(0,0,0);}
+ if((AU.hum||SFX.loop)&&G.on)humSet(cl(gP.length()/PULL_MAX));
+ if(G.on&&!hasStretched&&gP.length()>.15){hasStretched=true;quickTaps=0;if(hintKey==='stretch'){$('hint').classList.remove('on');hintKey=null;}} // counts once it really stretches
+ // shell: bulges toward a near pointer, ripples where poked
+ shell.updateMatrixWorld();shell.getWorldQuaternion(tmpQ).invert();u.uDir.value.copy(lean).applyQuaternion(tmpQ);
+ u.uDent.value=-.55*prox*A;u.uVoice.value=0;u.uRing.value=0;u.uCrumple.value=0;u.uMilk.value=0;
+ u.uHits.value.forEach(h=>{if(h.w>=0){h.w+=dt;if(h.w>3)h.w=-1;}});
+ u.uCoreC.value.copy(coreOff).applyQuaternion(tmpQ.copy(shell.quaternion).invert());u.uCoreR.value=sz*1.2+.07;   // core size incl. its own wobble + margin
+ shell.updateMatrixWorld();shell.getWorldQuaternion(tmpQ).invert();
+ {const sc_=1/Math.max(.5,grp.scale.y);u.uGP.value.copy(gP).applyQuaternion(tmpQ).multiplyScalar(sc_*(!held&&gP.dot(gV)<0&&gP.dot(gTmp.copy(G.dir))<0?.3:1));u.uGD.value.copy(G.dir).applyQuaternion(tmpQ).normalize();u.uGA.value=gAmt;}
+ if(gAmt>0)u.uDent.value*=.2;
+ // scroll rolls and stretches it; flicks spin it
+ rollX+=scrollV*dt*.0016;
+ let target=1+cl(Math.abs(scrollV)/3200,0,.16)*sh.squash+(asleep?(breath-.5)*.03:0);
+ vy+=(target-sy)*220*dt;vy*=Math.exp(-dt*6);sy+=vy*dt;
+ if(!drag){ry+=vr;vr*=.93;}
+ rot+=dt*sh.rotate*(asleep?.3:.6+1.6*E)*(1-.95*gAmt);
+ u.uT.value=t;u.uAmp.value=sh.wobble*(.45+.9*E);u.uLobe.value=sh.lobes*(.4+1.1*E);u.uSwirl.value=c.swirl*(.6+4*E);
+ flowA+=(fl.amount*(.2+1.3*E)-flowA)*(1-Math.exp(-dt*4));flowT+=dt*fl.speed*(.35+2.8*E);
+ u.uFA.value=flowA;u.uFD.value=fl.density;u.uFW.value=fl.warp;u.uFS.value=fl.scale;u.uFT.value=flowT;
+ pop*=Math.exp(-dt*3);u.uPop.value=pop+E*.3;
+ u.uGlow.value=c.glow*(.22+.78*A)*(asleep?.55+.45*breath:1)*(1+pop*.6)*(1+vb*.8);
+ const frost=(1-A)*.4;glass.roughness=cl(s.roughness+frost*.3);glass.transmission=s.transmission*(1-frost*.3);glass.sheen=0;
+ shell.rotation.set(Math.sin(t*.3)*.15,rot,Math.sin(t*.21)*.1);
+ coreGrp.rotation.set(-t*.2*(1+c.swirl*(1+3*E)),-rot*c.spin*7,0);
+ grp.rotation.set(rx+rollX,ry,vb*.08*Math.sin(t*11));grp.scale.set(1/Math.sqrt(sy),sy,1/Math.sqrt(sy));
+ grp.position.set(0,0,0);
+ // pinch / wheel squash: follows the fingers, then springs back with 2–3 bounces
+ if(two&&two.mode==='pinch'){PN.sq+=(PN.sqT-PN.sq)*Math.min(1,dt*18);PN.sqV=0;}
+ else{const tg=1+PN.wheel;PN.wheel*=Math.exp(-dt*3);PN.sqV+=(tg-PN.sq)*180*dt;PN.sqV*=Math.exp(-dt*3.5);PN.sq+=PN.sqV*dt;}
+ const q_=Math.max(.5,PN.sq);sqG.rotation.z=PN.ang;sqInv.rotation.z=-PN.ang;const ex=Math.max(0,q_-1),qa=q_>1?1+ex*.22:q_,qp=q_>1?Math.pow(qa,-.18):1/Math.sqrt(q_);sqG.scale.set(qa,qp,q_>1?Math.pow(qa,-.08):qp);
+ shell.updateMatrixWorld();shell.getWorldQuaternion(tmpQ).invert();
+ u.uEP.value.set(Math.cos(PN.ang),Math.sin(PN.ang),0).applyQuaternion(tmpQ).multiplyScalar(ex*.5);u.uWaist.value=ex*.3;
+ if(ex>.02)En=Math.max(En,Math.min(1,ex*.9));          // more stretch → livelier folds and ripples on the skin
+ // twist: roll around the view axis with inertia
+ if(!(two&&two.mode==='twist')){PN.roll+=PN.rollV;PN.rollV*=Math.exp(-dt*3.5);}
+ rollG.rotation.z=PN.roll;
+ // pan: viscous follow, then floats home with a wobble
+ if(PN.panning)PN.pan.lerp(PN.panT,1-Math.exp(-dt*9));
+ else{PN.panV.x+=(-PN.pan.x)*60*dt;PN.panV.y+=(-PN.pan.y)*60*dt;PN.panV.multiplyScalar(Math.exp(-dt*5.5));PN.pan.addScaledVector(PN.panV,dt);PN.panT.set(0,0);
+  if(PN.panFar&&PN.pan.length()<.03){PN.panFar=false;bloop(.5,0,1.2);}}
+ rollG.position.set(PN.pan.x,PN.pan.y,0);
+ hintTick(now,idle);onboardTick(now);
+ {const it=Math.max(0,(now-t0-150)/1000),e=it<=0?0:1-Math.exp(-6*it)*Math.cos(11*it);   // ≈18% overshoot, settles in ~1.2 s
+  introG.scale.setScalar(Math.max(.001,e));introG.position.y=(1-e)*.9;}
+ key.position.set(-2,3,3);key.intensity=P.light.key;
+ hist.push([now,E]);while(hist.length>2&&hist[1][0]<=now-P.fx.bgLag)hist.shift();lagE=hist[0][1];
+ bgU.uI.value+=((.12+.45*A+.9*lagE)-bgU.uI.value)*(1-Math.exp(-dt*6));ang+=dt*lagE*1.2;bgU.uAng.value=ang;
+ flash*=Math.exp(-dt*2.5);bgU.uFlash.value.copy(flashCol).multiplyScalar(flash);}
+
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000;
+ interFrame(now,dt,t);R.render(sc,cam);requestAnimationFrame(frame);}
+lastAct=performance.now();
+requestAnimationFrame(frame);
+window.__orb={get pull(){return gP.length();},get grabbing(){return G.on;}};
+</script>
+</body>
+</html>
