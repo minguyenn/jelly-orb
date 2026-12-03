@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
@@ -41,18 +41,18 @@ body{position:fixed;inset:0;-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
-<div class="stage" id="stage"><canvas id="gl" aria-label="Orb tương tác: chạm, chạm giữ rồi kéo, vuốt để xoay"></canvas></div>
-<button class="snd" id="snd" aria-pressed="false" aria-label="Bật âm thanh">
+<div class="stage" id="stage"><canvas id="gl" aria-label="Interactive orb: tap, press and hold to pull, swipe to spin"></canvas></div>
+<button class="snd" id="snd" aria-pressed="false" aria-label="Turn sound on">
  <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M16.5 9.5l4 5M20.5 9.5l-4 5"/></svg>
  <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>
 </button>
-<button class="snd gear" id="gear" aria-pressed="false" aria-label="Mở cài đặt orb" aria-controls="sheet">
+<button class="snd gear" id="gear" aria-pressed="false" aria-label="Open orb settings" aria-controls="sheet">
  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
 </button>
-<div class="sheet" id="sheet" role="dialog" aria-label="Cài đặt orb"><div class="grab"></div><div id="gui"></div>
- <div id="jsonbox" hidden><textarea id="json" spellcheck="false" aria-label="JSON cấu hình"></textarea><button id="apply">Áp dụng JSON</button></div></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Orb settings"><div class="grab"></div><div id="gui"></div>
+ <div id="jsonbox" hidden><textarea id="json" spellcheck="false" aria-label="Look JSON"></textarea><button id="apply">Apply JSON</button></div></div>
 <div class="toast" id="toast"></div>
-<div class="fail" id="fail">Trình duyệt này không chạy được WebGL.</div>
+<div class="fail" id="fail">This browser can’t run WebGL.</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","lil-gui":"https://cdn.jsdelivr.net/npm/lil-gui@0.19.2/dist/lil-gui.esm.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -77,7 +77,7 @@ const DEF={
  flow:{amount:.6,density:6,warp:1,scale:1,speed:.35,byState:true}};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k])merge(a[k],b[k]);else if(k in a)a[k]=b[k];}return a;};
-// Paste a look exported from Orb studio ("Sao chép JSON") here to change the orb.
+// Paste a look exported from Orb studio ("Copy JSON") here to change the orb.
 const LOOK={
  shape:{wobble:.6,lobes:.4,freq:1.3,lobeFreq:1.9,speed:.25,squash:1,rotate:.25},
  shell:{transmission:1,thickness:1.41,ior:1.38,dispersion:.6,roughness:.77,clearcoat:.57,clearcoatRoughness:.62,iridescence:.92,iridescenceIOR:1.3,iridMin:180,iridMax:560,
@@ -91,18 +91,18 @@ DEF.material='mochi';
 const MAT={
  mochi:{transmission:1,thickness:1.41,ior:1.38,dispersion:.6,roughness:.77,clearcoat:.57,clearcoatRoughness:.62,iridescence:.92,iridescenceIOR:1.3,iridMin:180,iridMax:560,attenuationDistance:1.6,envIntensity:1.46,glitter:.52,glitterDensity:270,rimStrength:.8},
  glass:{transmission:1,thickness:1.2,ior:1.45,dispersion:.45,roughness:.3,clearcoat:.35,clearcoatRoughness:.22,iridescence:.45,iridescenceIOR:1.3,iridMin:180,iridMax:560,attenuationDistance:2.6,envIntensity:1.2,glitter:.18,glitterDensity:270,rimStrength:.9}};
-const MATN={'Mochi':'mochi','Glass mờ':'glass'};
+const MATN={'Mochi':'mochi','Frosted glass':'glass'};
 let P=merge(clone(DEF),LOOK);
 try{const sv=localStorage.getItem('orb-landing-look-v2');if(sv)merge(P,JSON.parse(sv));}catch(e){}
 let saveT=0;function saveLook(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('orb-landing-look-v2',JSON.stringify(P));}catch(e){}},300);}
 // colour palettes: only colours, the material stays as chosen
 const tone=(t,b,m,att,rt,rb,c3,g)=>({shell:{tintTop:t,tintMid:m,tintBottom:b,attenuationColor:att,rimTop:rt,rimBottom:rb},core:{top:c3[0],mid:c3[1],bottom:c3[2]},bg:{glowA:g[0],glowB:g[1]}});
 const PRESETS={
- 'Gốc':tone('#ccb8ff','#99f2ff','#f299ff','#ffdbdb','#bf66ff','#4de6ff',['#8c33ff','#ff14b3','#1ad9ff'],['#8c1abf','#0d8ccc']),
+ 'Original':tone('#ccb8ff','#99f2ff','#f299ff','#ffdbdb','#bf66ff','#4de6ff',['#8c33ff','#ff14b3','#1ad9ff'],['#8c1abf','#0d8ccc']),
  'Matcha':tone('#eefbe0','#d8f5c8','#b9e6a8','#e8ffd8','#e6ffb0','#a8f0a0',['#c9f27a','#2fb36b','#7ed957'],['#2a6b2a','#6b8c1a']),
  'Sakura':tone('#fff0f5','#ffe0ea','#ffc4d6','#ffe4ec','#ffd6e6','#ffb3c8',['#ffc2d4','#ff4f8b','#ff8fb1'],['#8c1a4a','#8c4a6a']),
  'Yuzu':tone('#fff9e0','#fff2c4','#ffe08a','#fff0c8','#ffc46b','#ffe28a',['#fff3a0','#ff9f1c','#ffd23f'],['#8c6a0d','#8c3a0d']),
- 'Khoai môn':tone('#f3eeff','#e6dcff','#cdb8ff','#e8deff','#e0d4ff','#b9a6ff',['#d2c2ff','#6a4dff','#9b7bff'],['#4a1a8c','#1a2a8c']),
+ 'Taro':tone('#f3eeff','#e6dcff','#cdb8ff','#e8deff','#e0d4ff','#b9a6ff',['#d2c2ff','#6a4dff','#9b7bff'],['#4a1a8c','#1a2a8c']),
  'Soda':tone('#effcff','#d6f6ff','#aee9ff','#dff7ff','#bfe9ff','#7fe3ff',['#9ff0ff','#2b7bff','#38d6ff'],['#0d5c8c','#0d8c8c'])};
 let userPresets={};try{userPresets=JSON.parse(localStorage.getItem('orb-presets')||'{}');}catch(e){}
 const ST=[{n:'Inter'}];let si=0;
@@ -154,7 +154,7 @@ const Snd={ac:null,on:false,file:null,src:null,an:null,fileOut:null,data:null,
   this.babG.gain.setTargetAtTime(sim?.05*syl*gate:0,t,.03);
   if(sim){this.bz.frequency.setTargetAtTime(140+30*syl,t,.05);this.f1.frequency.setTargetAtTime(500+500*syl,t,.04);this.f2.frequency.setTargetAtTime(1100+900*(1-syl),t,.06);}}};
 
-$('snd').addEventListener('click',()=>{Snd.init();Snd.ac.resume();Snd.on=!Snd.on;$('snd').setAttribute('aria-pressed',Snd.on);$('snd').setAttribute('aria-label',Snd.on?'Tắt âm thanh':'Bật âm thanh');});
+$('snd').addEventListener('click',()=>{Snd.init();Snd.ac.resume();Snd.on=!Snd.on;$('snd').setAttribute('aria-pressed',Snd.on);$('snd').setAttribute('aria-label',Snd.on?'Turn sound off':'Turn sound on');});
 // ---------- renderer & scene ----------
 let R;
 try{R=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});}catch(e){$('fail').style.display='grid';throw e;}
@@ -268,40 +268,40 @@ let applyLook=function(){
 
 // ---------- inspector ----------
 const gui=new GUI({container:$('gui'),title:'Orb settings',width:360});
-const presetState={preset:'Gốc',name:'',material:P.material==='glass'?'Glass mờ':'Mochi'};
+const presetState={preset:'Original',name:'',material:P.material==='glass'?'Frosted glass':'Mochi'};
 let presetCtl;
 function presetNames(){return [...Object.keys(PRESETS),...Object.keys(userPresets).map(n=>'★ '+n)];}
-function loadPreset(n){if(n.startsWith('★ ')){P=merge(clone(DEF),userPresets[n.slice(2)]||{});presetState.material=P.material==='glass'?'Glass mờ':'Mochi';matCtl.updateDisplay();}else merge(P,PRESETS[n]||{});build();applyLook();saveLook();}
+function loadPreset(n){if(n.startsWith('★ ')){P=merge(clone(DEF),userPresets[n.slice(2)]||{});presetState.material=P.material==='glass'?'Frosted glass':'Mochi';matCtl.updateDisplay();}else merge(P,PRESETS[n]||{});build();applyLook();saveLook();}
 function setMaterial(name){P.material=MATN[name];merge(P.shell,MAT[P.material]);build();applyLook();saveLook();}
 const fp=gui.addFolder('Preset');
-const matCtl=fp.add(presetState,'material',Object.keys(MATN)).name('Chất liệu').onChange(setMaterial);
-presetCtl=fp.add(presetState,'preset',presetNames()).name('Bảng màu').onChange(loadPreset);
-fp.add(presetState,'name').name('Tên preset mới');
+const matCtl=fp.add(presetState,'material',Object.keys(MATN)).name('Material').onChange(setMaterial);
+presetCtl=fp.add(presetState,'preset',presetNames()).name('Palette').onChange(loadPreset);
+fp.add(presetState,'name').name('New preset name');
 fp.add({save(){const n=(presetState.name||'').trim()||('Look '+(Object.keys(userPresets).length+1));
  userPresets[n]=clone(P);try{localStorage.setItem('orb-presets',JSON.stringify(userPresets));}catch(e){}
- presetCtl=presetCtl.options(presetNames()).name('Bảng màu').onChange(loadPreset);presetState.preset='★ '+n;presetCtl.updateDisplay();toast('Đã lưu “'+n+'”');}},'save').name('Lưu preset hiện tại');
-fp.add({del(){const n=presetState.preset;if(!n.startsWith('★ ')){toast('Chỉ xoá được preset bạn tự lưu');return;}
+ presetCtl=presetCtl.options(presetNames()).name('Palette').onChange(loadPreset);presetState.preset='★ '+n;presetCtl.updateDisplay();toast('Saved “'+n+'”');}},'save').name('Save current preset');
+fp.add({del(){const n=presetState.preset;if(!n.startsWith('★ ')){toast('Only your own presets can be deleted');return;}
  delete userPresets[n.slice(2)];try{localStorage.setItem('orb-presets',JSON.stringify(userPresets));}catch(e){}
- presetState.preset='Gốc';presetCtl=presetCtl.options(presetNames()).name('Bảng màu').onChange(loadPreset);loadPreset('Gốc');toast('Đã xoá');}},'del').name('Xoá preset đang chọn');
-fp.add({copy(){const t=JSON.stringify(P,null,1);navigator.clipboard.writeText(t).then(()=>toast('Đã sao chép JSON'),()=>{$('json').value=t;$('jsonbox').hidden=false;$('json').select();toast('Không sao chép được, chọn và copy thủ công');});}},'copy').name('Sao chép JSON');
-fp.add({paste(){$('jsonbox').hidden=!$('jsonbox').hidden;if(!$('jsonbox').hidden)$('json').focus();}},'paste').name('Dán JSON…');
-fp.add({reset(){presetState.preset='Gốc';presetState.material='Mochi';presetCtl.updateDisplay();matCtl.updateDisplay();P=merge(clone(DEF),LOOK);build();applyLook();try{localStorage.removeItem('orb-landing-look-v2');}catch(e){}toast('Đã đặt lại');}},'reset').name('Đặt lại');
+ presetState.preset='Original';presetCtl=presetCtl.options(presetNames()).name('Palette').onChange(loadPreset);loadPreset('Original');toast('Deleted');}},'del').name('Delete selected preset');
+fp.add({copy(){const t=JSON.stringify(P,null,1);navigator.clipboard.writeText(t).then(()=>toast('JSON copied'),()=>{$('json').value=t;$('jsonbox').hidden=false;$('json').select();toast('Could not copy, select and copy it manually');});}},'copy').name('Copy JSON');
+fp.add({paste(){$('jsonbox').hidden=!$('jsonbox').hidden;if(!$('jsonbox').hidden)$('json').focus();}},'paste').name('Paste JSON…');
+fp.add({reset(){presetState.preset='Original';presetState.material='Mochi';presetCtl.updateDisplay();matCtl.updateDisplay();P=merge(clone(DEF),LOOK);build();applyLook();try{localStorage.removeItem('orb-landing-look-v2');}catch(e){}toast('Reset');}},'reset').name('Reset');
 const folders=[];
 function build(){
  folders.forEach(f=>f.destroy());folders.length=0;
- const fc=gui.addFolder('Màu · vỏ & nhân');folders.push(fc);
- fc.addColor(P.shell,'tintTop').name('Vỏ · trên');fc.addColor(P.shell,'tintMid').name('Vỏ · giữa');fc.addColor(P.shell,'tintBottom').name('Vỏ · dưới');
- fc.addColor(P.shell,'attenuationColor').name('Vỏ · chiều sâu');fc.addColor(P.shell,'rimTop').name('Viền · trên');fc.addColor(P.shell,'rimBottom').name('Viền · dưới');
- fc.addColor(P.core,'top').name('Nhân · trên');fc.addColor(P.core,'mid').name('Nhân · giữa');fc.addColor(P.core,'bottom').name('Nhân · dưới');
- fc.addColor(P.bg,'color').name('Nền');
- const ff=gui.addFolder('Surface flow · gợn bề mặt');folders.push(ff);const fl=P.flow;
- ff.add(fl,'amount',0,2.5,.01).name('Độ nổi gờ');ff.add(fl,'density',2,30,.1).name('Mật độ gờ');ff.add(fl,'warp',0,3.5,.01).name('Độ cuộn (warp)');
- ff.add(fl,'scale',.4,4,.01).name('Cỡ vân (scale)');ff.add(fl,'speed',0,2,.01).name('Tốc độ chảy');ff.add(fl,'byState').name('Đổi theo trạng thái');
- const f1=gui.addFolder('Shape · hình khối');folders.push(f1);const sh=P.shape;
+ const fc=gui.addFolder('Colors');folders.push(fc);
+ fc.addColor(P.shell,'tintTop').name('Shell · top');fc.addColor(P.shell,'tintMid').name('Shell · middle');fc.addColor(P.shell,'tintBottom').name('Shell · bottom');
+ fc.addColor(P.shell,'attenuationColor').name('Shell · depth');fc.addColor(P.shell,'rimTop').name('Rim · top');fc.addColor(P.shell,'rimBottom').name('Rim · bottom');
+ fc.addColor(P.core,'top').name('Core · top');fc.addColor(P.core,'mid').name('Core · middle');fc.addColor(P.core,'bottom').name('Core · bottom');
+ fc.addColor(P.bg,'color').name('Background');
+ const ff=gui.addFolder('Surface flow');folders.push(ff);const fl=P.flow;
+ ff.add(fl,'amount',0,2.5,.01).name('Ridge height');ff.add(fl,'density',2,30,.1).name('Ridge density');ff.add(fl,'warp',0,3.5,.01).name('Warp');
+ ff.add(fl,'scale',.4,4,.01).name('Scale');ff.add(fl,'speed',0,2,.01).name('Flow speed');ff.add(fl,'byState').name('React to activity');
+ const f1=gui.addFolder('Shape');folders.push(f1);const sh=P.shape;
  f1.add(sh,'wobble',0,2,.01).name('Wobble amount');f1.add(sh,'freq',.3,4,.01).name('Wobble frequency');
  f1.add(sh,'lobes',0,2.5,.01).name('Lobes amount');f1.add(sh,'lobeFreq',.5,5,.01).name('Lobes frequency');
  f1.add(sh,'speed',0,1.5,.01).name('Morph speed');f1.add(sh,'squash',0,2,.01).name('Squash & stretch');f1.add(sh,'rotate',-1.5,1.5,.01).name('Auto rotate');
- const f2=gui.addFolder('Shell material · vỏ thạch');folders.push(f2);const s=P.shell;
+ const f2=gui.addFolder('Shell material');folders.push(f2);const s=P.shell;
  const g1=f2.addFolder('Optics');
  g1.add(s,'transmission',0,1,.01).name('Transmission');g1.add(s,'thickness',0,4,.01).name('Thickness');g1.add(s,'ior',1,2.33,.01).name('IOR');
  g1.add(s,'dispersion',0,2,.01).name('Dispersion');g1.addColor(s,'attenuationColor').name('Attenuation color');g1.add(s,'attenuationDistance',.1,6,.01).name('Attenuation dist.');
@@ -316,16 +316,16 @@ function build(){
  g4.addColor(s,'rimBottom').name('Rim bottom');g4.addColor(s,'rimTop').name('Rim top');
  g4.add(s,'rimStrength',0,3,.01).name('Rim strength');g4.add(s,'rimPower',.5,8,.01).name('Rim falloff');
  const g5=f2.addFolder('Glitter');g5.add(s,'glitter',0,2,.01).name('Amount');g5.add(s,'glitterDensity',40,400,1).name('Density');
- const f3=gui.addFolder('Core · lõi');folders.push(f3);const c=P.core;
- f3.add(c,'visible').name('Hiện lõi');f3.add(c,'size',.1,.85,.01).name('Size');f3.add(c,'deform',0,3,.01).name('Deform');
+ const f3=gui.addFolder('Core');folders.push(f3);const c=P.core;
+ f3.add(c,'visible').name('Show core');f3.add(c,'size',.1,.85,.01).name('Size');f3.add(c,'deform',0,3,.01).name('Deform');
  f3.addColor(c,'bottom').name('Color bottom');f3.addColor(c,'mid').name('Color mid');f3.addColor(c,'top').name('Color top');
  f3.add(c,'glow',0,3,.01).name('Glow');f3.add(c,'swirl',0,2,.01).name('Swirl');f3.add(c,'spin',-2,2,.01).name('Counter-spin');
- const f4=gui.addFolder('Lighting · ánh sáng');folders.push(f4);const l=P.light;
+ const f4=gui.addFolder('Lighting');folders.push(f4);const l=P.light;
  f4.add(l,'exposure',.2,2.5,.01).name('Exposure');
  f4.addColor(l,'keyColor').name('Key color');f4.add(l,'key',0,5,.01).name('Key intensity');
  f4.addColor(l,'backColor').name('Under/back color');f4.add(l,'back',0,6,.01).name('Under/back int.');
  f4.addColor(l,'sideColor').name('Side color');f4.add(l,'side',0,6,.01).name('Side intensity');
- const f5=gui.addFolder('Background · nền');folders.push(f5);const b=P.bg;
+ const f5=gui.addFolder('Background');folders.push(f5);const b=P.bg;
  f5.addColor(b,'color').name('Base');f5.addColor(b,'glowA').name('Glow A');f5.addColor(b,'glowB').name('Glow B');f5.add(b,'glow',0,3,.01).name('Glow strength');
  gui.controllersRecursive().forEach(ct=>{if(ct!==presetCtl&&ct!==matCtl)ct.onChange(()=>{applyLook();saveLook();syncUI();});});
  [ff,f1,f2,f3,f4,f5].forEach(f=>f.close());[g2,g3,g4,g5].forEach(f=>f.close());
@@ -341,10 +341,10 @@ function glide(el,to){const from=el.scrollTop,t0=performance.now(),D=matchMedia(
  (function st(n){const k=D?Math.min(1,(n-t0)/D):1,e=1-Math.pow(1-k,3);el.scrollTop=from+(to-from)*e;if(k<1)requestAnimationFrame(st);})(t0);}
 const _apply=applyLook;applyLook=function(){_apply();document.body.style.background=P.bg.color;};applyLook();
 let sheetOpen=false;
-function setSheet(o){sheetOpen=o;$('sheet').classList.toggle('on',o);$('gear').setAttribute('aria-pressed',o);$('gear').setAttribute('aria-label',o?'Đóng cài đặt orb':'Mở cài đặt orb');}
+function setSheet(o){sheetOpen=o;$('sheet').classList.toggle('on',o);$('gear').setAttribute('aria-pressed',o);$('gear').setAttribute('aria-label',o?'Close orb settings':'Open orb settings');}
 $('gear').addEventListener('click',()=>setSheet(!sheetOpen));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen)setSheet(false);});
-$('apply').addEventListener('click',()=>{try{P=merge(clone(DEF),JSON.parse($('json').value));presetState.material=P.material==='glass'?'Glass mờ':'Mochi';matCtl.updateDisplay();build();applyLook();saveLook();$('jsonbox').hidden=true;toast('Đã áp dụng');}catch(e){toast('JSON không hợp lệ');}});
+$('apply').addEventListener('click',()=>{try{P=merge(clone(DEF),JSON.parse($('json').value));presetState.material=P.material==='glass'?'Frosted glass':'Mochi';matCtl.updateDisplay();build();applyLook();saveLook();$('jsonbox').hidden=true;toast('Applied');}catch(e){toast('Invalid JSON');}});
 
 // ---------- drag on the background spins the orb ----------
 const stage=$('stage');let drag=null,rx=.2,ry=0,vr=0;
