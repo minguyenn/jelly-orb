@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#c4c4c0">
+<meta name="theme-color" content="#191817">
 <title>Jelly Orb – Poke, Stretch and Squish a 3D Jelly</title>
 <meta name="description" content="A playful 3D jelly that reacts to your touch. Poke, stretch and spin it, then pick a flavour: Glacier Mint, Sakura Mochi, Golden Honey and more.">
 <meta name="robots" content="index, follow">
@@ -297,7 +297,7 @@ applyLook();applyPal();
 /* ================= theme ================= */
 const THEMES={dark:{hex:'#191817',gk:0},light:{hex:PAL[pi].bg,gk:0}};
 for(const k in THEMES){const T=THEMES[k];T.lin=C(T.hex);T.raw=C(T.hex).convertLinearToSRGB();}
-let theme=store.get('orb-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+let theme=store.get('orb-theme')||'dark'; // first visit opens dark; a theme the visitor picked is remembered
 const bgLin=THEMES[theme].lin.clone(),bgRaw=THEMES[theme].raw.clone();let gk=THEMES[theme].gk;
 let lt=theme==='light'&&FIX?1:0;const edgeRaw=C(PAL[pi].bgE).convertLinearToSRGB(); // 0 = dark, 1 = light theme
 function setLabel(anim){const p=PAL[pi],L=$('label'),R_=document.documentElement.style;
