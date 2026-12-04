@@ -4,7 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#c4c4c0">
-<title>Orb</title>
+<title>Jelly Orb – Poke, Stretch and Squish a 3D Jelly</title>
+<meta name="description" content="A playful 3D jelly that reacts to your touch. Poke, stretch and spin it, then pick a flavour: Glacier Mint, Sakura Mochi, Golden Honey and more.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://jelly-landing-one.vercel.app/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.38' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23eefbe0'/%3E%3Cstop offset='.55' stop-color='%23b9e6a8'/%3E%3Cstop offset='1' stop-color='%237aba74'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='28' fill='url(%23g)'/%3E%3C/svg%3E">
+<!-- social previews -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Jelly Orb">
+<meta property="og:title" content="Jelly Orb – Poke, Stretch and Squish a 3D Jelly">
+<meta property="og:description" content="A playful 3D jelly that reacts to your touch. Poke, stretch and spin it, then pick a flavour: Glacier Mint, Sakura Mochi, Golden Honey and more.">
+<meta property="og:url" content="https://jelly-landing-one.vercel.app/">
+<meta property="og:image" content="https://jelly-landing-one.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A translucent mint-green 3D jelly orb on a dark background">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Jelly Orb – Poke, Stretch and Squish a 3D Jelly">
+<meta name="twitter:description" content="A playful 3D jelly that reacts to your touch. Poke, stretch and spin it, then pick a flavour: Glacier Mint, Sakura Mochi, Golden Honey and more.">
+<meta name="twitter:image" content="https://jelly-landing-one.vercel.app/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Jelly Orb","url":"https://jelly-landing-one.vercel.app/","description":"A playful 3D jelly that reacts to your touch. Poke, stretch and spin it, then pick a flavour: Glacier Mint, Sakura Mochi, Golden Honey and more.","applicationCategory":"EntertainmentApplication","operatingSystem":"Any (WebGL browser)","image":"https://jelly-landing-one.vercel.app/og.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <style>
 /* VOICE: quiet, tactile, one object on a calm sheet
    IDEA: a specimen of jelly you are allowed to poke
@@ -26,11 +45,12 @@ button:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
 .ib{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);transition:color .6s}
 .ib svg{width:20px;height:20px;transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
 .ib.sun svg{width:24px;height:24px;position:absolute;left:8px;top:8px;transition:opacity .45s ease,transform .6s cubic-bezier(.3,1.4,.5,1)}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .ib.sun .moon{width:21px;height:21px;left:9.5px;top:9.5px}
-/* dark theme shows the moon, light theme the sun; they swap with a turn */
-.ib.sun .sunI{opacity:0;transform:rotate(-90deg) scale(.6)}
-.ib.sun[aria-pressed=true] .sunI{opacity:1;transform:none}
-.ib.sun[aria-pressed=true] .moon{opacity:0;transform:rotate(90deg) scale(.6)}
+/* the icon shows where a click takes you: sun in the dark theme, moon in the light theme (matches the button label) */
+.ib.sun .moon{opacity:0;transform:rotate(90deg) scale(.6)}
+:root[data-theme=light] .ib.sun .moon{opacity:1;transform:none}
+:root[data-theme=light] .ib.sun .sunI{opacity:0;transform:rotate(-90deg) scale(.6)}
 @media (prefers-reduced-motion:reduce){.ib.sun svg{transition:opacity .2s}}
 .ib:active svg{transform:scale(.85)}
 .ib .alt{display:none}
@@ -69,11 +89,14 @@ body.intro .dock{opacity:0;transform:translate(-50%,18px);pointer-events:none}
 </style>
 </head>
 <body class="intro">
+<h1 class="sr">Jelly Orb: an interactive 3D jelly</h1>
+<p class="sr">Poke, stretch, spin and squish a soft 3D jelly orb, and switch between five flavours: Glacier Mint, Sakura Mochi, Golden Honey, Taro Dream and Pearl Mist. Works with mouse, trackpad and touch.</p>
+<noscript><p style="padding:24px;text-align:center">Jelly Orb is an interactive 3D jelly. Turn on JavaScript to play with it.</p></noscript>
 <canvas id="gl" aria-label="Living jelly. Tap to dent it, press and drag on it to pull, drag around it to spin."></canvas>
 <div class="fail" id="fail">Could not start WebGL on this device.</div>
 
 <div class="top" inert>
- <button class="ib sun" id="themeBtn" aria-pressed="false" aria-label="Switch to light theme">
+ <button class="ib sun" id="themeBtn" aria-label="Switch to light theme" title="Switch to light theme">
   <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
   <svg class="sunI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
  </button>
@@ -129,6 +152,7 @@ const P=merge(clone(DEF),LOOK);
 /* ================= palettes: the landing's own colour sets (orb/landing tone()), swatches from Figma ================= */
 const KEYS=['tT','tB','tM','att','rT','rB','cC','cB','cA','gA','gB'];
 const tone=(t,b,m,att,rt,rb,c3,g)=>({tT:C(t),tB:C(b),tM:C(m),att:C(att),rT:C(rt),rB:C(rb),cC:C(c3[0]),cB:C(c3[1]),cA:C(c3[2]),gA:C(g[0]),gB:C(g[1])});
+const FIX=!/[?&]old\b/.test(location.search); // ?old = previous light theme, for A/B
 const PAL=[
  {n:'Glacier Mint',   c:tone('#eefbe0','#d8f5c8','#b9e6a8','#e8ffd8','#e6ffb0','#a8f0a0',['#c9f27a','#2fb36b','#7ed957'],['#2a6b2a','#6b8c1a']),
   sw:{c:'#7aba74',p:'#c4ddbd',e:'#b7d8ae',r:'#539343'}},
@@ -142,7 +166,7 @@ const PAL=[
   sw:{c:'#7ca7e4',p:'#c3d8f3',e:'#aac7ed'}}];
 // label ink + light ground per palette, following Matcha's values in the Figma frame
 PAL.forEach(p=>{const hsl={};C(p.sw.c).getHSL(hsl,THREE.SRGBColorSpace);const H=hsl.h,hx=(s,l)=>'#'+new THREE.Color().setHSL(H,s,l,THREE.SRGBColorSpace).getHexString(THREE.SRGBColorSpace);
- p.sw.r=p.sw.r||hx(.39,.42);p.bg='#c4c4c0'; /* light ground: neutral, matte, the same for every palette */p.ink=[hx(.26,.34),hx(.16,.66)]; /* softer than the Figma ink: the name stays secondary to the orb */});
+ p.sw.r=p.sw.r||hx(.39,.42);p.bg=FIX?hx(.32,.925):'#c4c4c0'; /* light ground: pale, tinted by the flavour (was neutral #c4c4c0) */p.bgE=hx(.3,.855);p.ink=[hx(.26,.34),hx(.16,.66)]; /* softer than the Figma ink: the name stays secondary to the orb */});
 let pi=+(store.get('orb-palette-v4')||0);if(!(pi>=0&&pi<PAL.length))pi=0;
 const pal={};KEYS.forEach(k=>pal[k]=PAL[pi].c[k].clone());
 let tw=null;
@@ -235,13 +259,14 @@ patch(coreM,kCore,0,[['#include <emissivemap_fragment>',`float g=vObj.y*.5+.5+.2
 const coreGeo=new THREE.IcosahedronGeometry(1,24);
 const coreGrp=new THREE.Group();const drops=[0,1,2].map(()=>{const m=new THREE.Mesh(coreGeo,coreM);coreGrp.add(m);return m;});
 // backdrop glows; uBase is written raw (sRGB) so the canvas lands exactly on the page colour
-const bgU={uT:u.uT,uA:{value:col()},uB:{value:col()},uBase:{value:col()},uS:{value:1},uI:{value:1},uAng:{value:0},uFlash:{value:col()},uGk:{value:1}};
+const bgU={uT:u.uT,uA:{value:col()},uB:{value:col()},uBase:{value:col()},uS:{value:1},uI:{value:1},uAng:{value:0},uFlash:{value:col()},uGk:{value:1},uEdge:{value:col()},uVig:{value:0}};
 const bg=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.ShaderMaterial({uniforms:bgU,
  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying vec2 v;uniform float uT,uS,uI,uAng,uGk;uniform vec3 uA,uB,uBase,uFlash;void main(){vec2 p=v-.5;
+ fragmentShader:`varying vec2 v;uniform float uT,uS,uI,uAng,uGk;uniform vec3 uA,uB,uBase,uFlash,uEdge;uniform float uVig;void main(){vec2 p=v-.5;
  float c=cos(uAng),s=sin(uAng);mat2 m=mat2(c,-s,s,c);
  vec2 a=p-m*vec2(-.12+.03*sin(uT*.3),.1),b=p-m*vec2(.15,-.12+.03*cos(uT*.25));
  vec3 col=uBase+((uA*exp(-dot(a,a)*28.)*.16+uB*exp(-dot(b,b)*30.)*.12)*uS*uI+uFlash*exp(-dot(p,p)*7.)*.45)*uGk;
+ col=mix(col,uEdge,smoothstep(.03,.36,length(p))*uVig);  // light theme: soft vignette toward a deeper tint
  gl_FragColor=vec4(col,1.);}`}));
 bg.position.z=-4;
 const grp=new THREE.Group();grp.add(shell,coreGrp);
@@ -249,6 +274,7 @@ const grp=new THREE.Group();grp.add(shell,coreGrp);
 const rollG=new THREE.Group(),sqG=new THREE.Group(),sqInv=new THREE.Group();rollG.add(sqG);sqG.add(sqInv);sqInv.add(grp);const introG=new THREE.Group();introG.add(rollG);sc.add(introG,bg);introG.scale.setScalar(.001);
 const key=new THREE.DirectionalLight(),back=new THREE.DirectionalLight(),side=new THREE.DirectionalLight();
 back.position.set(1,-3,-2);side.position.set(3,0,-1);sc.add(key,back,side);
+const fill=new THREE.DirectionalLight(0xffffff,0);fill.position.set(.6,4,2.5);sc.add(fill); // light theme: softbox from above
 const cam=new THREE.PerspectiveCamera(32,1,.1,30);cam.position.set(0,0,5.4);
 
 function applyLook(){
@@ -273,6 +299,7 @@ const THEMES={dark:{hex:'#191817',gk:0},light:{hex:PAL[pi].bg,gk:0}};
 for(const k in THEMES){const T=THEMES[k];T.lin=C(T.hex);T.raw=C(T.hex).convertLinearToSRGB();}
 let theme=store.get('orb-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
 const bgLin=THEMES[theme].lin.clone(),bgRaw=THEMES[theme].raw.clone();let gk=THEMES[theme].gk;
+let lt=theme==='light'&&FIX?1:0;const edgeRaw=C(PAL[pi].bgE).convertLinearToSRGB(); // 0 = dark, 1 = light theme
 function setLabel(anim){const p=PAL[pi],L=$('label'),R_=document.documentElement.style;
  THEMES.light.hex=p.bg;THEMES.light.lin=C(p.bg);THEMES.light.raw=C(p.bg).convertLinearToSRGB();
  if(theme==='light'){R_.setProperty('--bg',p.bg);document.querySelector('meta[name=theme-color]').content=p.bg;}else R_.setProperty('--bg','#191817');
@@ -280,7 +307,7 @@ function setLabel(anim){const p=PAL[pi],L=$('label'),R_=document.documentElement
  if(!anim){L.textContent=p.n;return;}L.classList.add('swap');clearTimeout(setLabel.h);setLabel.h=setTimeout(()=>{L.textContent=p.n;L.classList.remove('swap');},220);}
 function applyTheme(){document.documentElement.dataset.theme=theme;
  document.querySelector('meta[name=theme-color]').content=THEMES[theme].hex;
- const b=$('themeBtn');b.setAttribute('aria-pressed',theme==='light');b.setAttribute('aria-label',theme==='light'?'Switch to dark theme':'Switch to light theme');setLabel(false);}
+ const b=$('themeBtn'),nx=theme==='light'?'Switch to dark theme':'Switch to light theme';b.setAttribute('aria-label',nx);b.title=nx;setLabel(false);}
 applyTheme();
 
 /* ================= audio: synthesized, unlocked on the first touch ================= */
@@ -462,13 +489,15 @@ function endTwo(slip){if(!two)return;const m=two.mode;
   shell.updateMatrixWorld();shell.getWorldQuaternion(tmpQ).invert();addHit(gTmp.copy(NIP.dir).applyQuaternion(tmpQ).normalize(),slip?1:.7);}
  two=null;lockTwo=true;}
 const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const HOVER_E=.3; // how lively the jelly gets from just moving the mouse over it (0–1; was effectively 1)
 addEventListener('pointermove',e=>{G.fx=e.clientX;G.fy=e.clientY;
  if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  const r=stage.getBoundingClientRect(),n=performance.now();
  ptr.x=cl((e.clientX-r.left)/r.width*2-1,-1.8,1.8);ptr.y=cl(-((e.clientY-r.top)/r.height*2-1),-1.8,1.8);
  if(e.pointerType==='mouse'||pd||two)ptr.on=true;
  const sp=Math.hypot(e.clientX-ptr.lx,e.clientY-ptr.ly)/Math.max(8,n-ptr.lt);ptr.lx=e.clientX;ptr.ly=e.clientY;ptr.lt=n;
- En=Math.min(1,En+Math.min(sp*.012,.05));act(Math.abs(ptr.x)<1.2&&Math.abs(ptr.y)<1.2?.65:.35);
+ // hover alone only livens the skin a little (capped at HOVER_E); a press, drag or pinch can still take it to 1
+ if(pd||two)En=Math.min(1,En+Math.min(sp*.012,.05));else if(En<HOVER_E)En=Math.min(HOVER_E,En+Math.min(sp*.004,.012));act(Math.abs(ptr.x)<1.2&&Math.abs(ptr.y)<1.2?.65:.35);
  if(two){if(two.ids.includes(e.pointerId))moveTwo();return;}
  if(!pd||e.pointerId!==pd.id)return;
  if(G.pend&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>6)grabStart();          // press & drag on the jelly
@@ -533,6 +562,7 @@ function interFrame(now,dt,t){
  if(tw){const p=Math.min(1,(now-tw.t0)/800),e=ease(p);KEYS.forEach(k=>pal[k].copy(tw.f[k]).lerp(tw.to[k],e));applyPal();if(p>=1)tw=null;}
  const kt=1-Math.exp(-dt*6),T=THEMES[theme];bgLin.lerp(T.lin,kt);bgRaw.lerp(T.raw,kt);gk+=(T.gk-gk)*kt;
  sc.background.copy(bgLin);bgU.uBase.value.copy(bgRaw);bgU.uGk.value=gk;
+ lt+=((theme==='light'&&FIX?1:0)-lt)*kt;edgeRaw.lerp(C(PAL[pi].bgE).convertLinearToSRGB(),kt);bgU.uEdge.value.copy(edgeRaw);bgU.uVig.value=lt;
  // vibe: scheduled happy hops + glow envelope
  let vb=0;if(vibeT>=0){const e=(now-vibeT)/1000;if(e>2.6)vibeT=-1;else vb=Math.min(1,e/.15)*(e<1.3?1:1-(e-1.3)/1.3);
   while(kicks.length&&e>=kicks[0][0])vy+=kicks.shift()[1];if(vb>0){pop=Math.max(pop,vb*.9);En=Math.max(En,vb);}}
@@ -611,7 +641,7 @@ function interFrame(now,dt,t){
  hintTick(now,idle);onboardTick(now);
  {const it=Math.max(0,(now-t0-150)/1000),e=it<=0?0:1-Math.exp(-6*it)*Math.cos(11*it);   // ≈18% overshoot, settles in ~1.2 s
   introG.scale.setScalar(Math.max(.001,e));introG.position.y=(1-e)*.9;}
- key.position.set(-2,3,3);key.intensity=P.light.key;
+ key.position.set(-2,3,3);key.intensity=P.light.key*(1+.4*lt);fill.intensity=1.1*lt;
  hist.push([now,E]);while(hist.length>2&&hist[1][0]<=now-P.fx.bgLag)hist.shift();lagE=hist[0][1];
  bgU.uI.value+=((.12+.45*A+.9*lagE)-bgU.uI.value)*(1-Math.exp(-dt*6));ang+=dt*lagE*1.2;bgU.uAng.value=ang;
  flash*=Math.exp(-dt*2.5);bgU.uFlash.value.copy(flashCol).multiplyScalar(flash);}
