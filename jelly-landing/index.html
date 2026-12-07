@@ -113,6 +113,7 @@ body.intro .dock{opacity:0;transform:translate(-50%,18px);pointer-events:none}
 <nav class="dock" id="swatches" role="group" aria-label="Colour" inert></nav>
 
 
+<script defer src="/_vercel/insights/script.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -609,10 +610,10 @@ function interFrame(now,dt,t){
  if(gAmt>0)u.uDent.value*=.2;
  // scroll rolls and stretches it; flicks spin it
  rollX+=scrollV*dt*.0016;
- let target=1+cl(Math.abs(scrollV)/3200,0,.16)*sh.squash+(asleep?(breath-.5)*.03:0);
+ let target=1+cl(Math.abs(scrollV)/3200,0,.16)*sh.squash+(asleep?(breath-.5)*.055:0);
  vy+=(target-sy)*220*dt;vy*=Math.exp(-dt*6);sy+=vy*dt;
  if(!drag){ry+=vr;vr*=.93;}
- rot+=dt*sh.rotate*(asleep?.3:.6+1.6*E)*(1-.95*gAmt);
+ rot+=dt*sh.rotate*(asleep?.5:.6+1.6*E)*(1-.95*gAmt);
  u.uT.value=t;u.uAmp.value=sh.wobble*(.45+.9*E);u.uLobe.value=sh.lobes*(.4+1.1*E);u.uSwirl.value=c.swirl*(.6+4*E);
  flowA+=(fl.amount*(.2+1.3*E)-flowA)*(1-Math.exp(-dt*4));flowT+=dt*fl.speed*(.35+2.8*E);
  u.uFA.value=flowA;u.uFD.value=fl.density;u.uFW.value=fl.warp;u.uFS.value=fl.scale;u.uFT.value=flowT;
@@ -622,7 +623,7 @@ function interFrame(now,dt,t){
  shell.rotation.set(Math.sin(t*.3)*.15,rot,Math.sin(t*.21)*.1);
  coreGrp.rotation.set(-t*.2*(1+c.swirl*(1+3*E)),-rot*c.spin*7,0);
  grp.rotation.set(rx+rollX,ry,vb*.08*Math.sin(t*11));grp.scale.set(1/Math.sqrt(sy),sy,1/Math.sqrt(sy));
- grp.position.set(0,0,0);
+ grp.position.set(0,asleep?Math.sin(t*.95)*.055:0,0);
  // pinch / wheel squash: follows the fingers, then springs back with 2–3 bounces
  if(two&&two.mode==='pinch'){PN.sq+=(PN.sqT-PN.sq)*Math.min(1,dt*18);PN.sqV=0;}
  else{const tg=1+PN.wheel;PN.wheel*=Math.exp(-dt*3);PN.sqV+=(tg-PN.sq)*180*dt;PN.sqV*=Math.exp(-dt*3.5);PN.sq+=PN.sqV*dt;}
