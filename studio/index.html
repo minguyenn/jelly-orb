@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -88,49 +88,49 @@ body.land .lclose{display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
-<header><h1>Orb studio</h1><p>Glass jelly · look-dev. 4 trạng thái, 2 khoảnh khắc, âm thanh và ánh nền đồng bộ. Kéo để xoay.</p></header>
+<header><h1>Orb studio</h1><p>Glass jelly · look-dev. 4 states, 2 moments, sound and background light in sync. Drag to spin.</p></header>
 <div class="app">
  <div class="view">
   <div class="stage" id="stage">
-   <canvas id="gl" aria-label="Khung xem orb, kéo để xoay"></canvas>
+   <canvas id="gl" aria-label="Orb viewport, drag to spin"></canvas>
    <div class="hud" id="hud">Rest</div>
    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
-   <canvas id="mini" width="96" height="96" aria-label="Bản thu nhỏ 48px đen trắng"></canvas>
-   <div class="fail" id="fail">Không tải được Three.js hoặc WebGL.</div>
+   <canvas id="mini" width="96" height="96" aria-label="48px greyscale preview"></canvas>
+   <div class="fail" id="fail">Could not load Three.js or WebGL.</div>
   </div>
-  <div class="chips" id="modes" role="toolbar" aria-label="Chế độ"><button id="mS" aria-pressed="true">Trạng thái</button><button id="mI" aria-pressed="false">Tương tác</button><button id="mL">Xem như landing</button></div>
-  <div class="chips" id="chips" role="toolbar" aria-label="Trạng thái và khoảnh khắc"></div>
-  <div id="typeRow"><input id="typeIn" type="text" placeholder="Gõ thử ở đây, hoặc chạm, chạm giữ rồi kéo, cuộn…" aria-label="Gõ thử để orb phản ứng"></div>
+  <div class="chips" id="modes" role="toolbar" aria-label="Mode"><button id="mS" aria-pressed="true">States</button><button id="mI" aria-pressed="false">Interactive</button><button id="mL">Landing preview</button></div>
+  <div class="chips" id="chips" role="toolbar" aria-label="States and moments"></div>
+  <div id="typeRow"><input id="typeIn" type="text" placeholder="Type here, or tap, press and hold to pull, scroll…" aria-label="Type to make the orb react"></div>
  </div>
  <aside>
   <div class="acts">
-   <button id="snd" aria-pressed="false">Bật âm thanh</button>
-   <label class="file">Tải file giọng nói<input id="voice" type="file" accept="audio/*"></label>
-   <button id="minib" aria-pressed="false">Thử ở 48px</button>
-   <button id="copy">Sao chép JSON</button>
-   <button id="snap">Chụp ảnh</button>
-   <button id="reset">Đặt lại</button>
+   <button id="snd" aria-pressed="false">Sound on</button>
+   <label class="file">Load voice file<input id="voice" type="file" accept="audio/*"></label>
+   <button id="minib" aria-pressed="false">Test at 48px</button>
+   <button id="copy">Copy JSON</button>
+   <button id="snap">Snapshot</button>
+   <button id="reset">Reset</button>
   </div>
-  <p class="note" id="vnote">Chưa có file giọng nói: Listen và Speak đang dùng giọng giả lập. File tải lên sẽ điều khiển orb (Listen thì im lặng, Speak thì phát ra tiếng).</p>
+  <p class="note" id="vnote">No voice file yet: Listen and Speak use a simulated voice. A loaded file drives the orb (silent in Listen, audible in Speak).</p>
   <div id="gui"></div>
   <details>
-   <summary>Dán cấu hình JSON</summary>
-   <textarea id="json" spellcheck="false" aria-label="Cấu hình JSON"></textarea>
-   <div class="acts"><button id="apply">Áp dụng</button></div>
-   <p class="note">Dán JSON đã sao chép trước đó để khôi phục một look. Preset bạn tự lưu chỉ nằm trong trình duyệt này.</p>
+   <summary>Paste look JSON</summary>
+   <textarea id="json" spellcheck="false" aria-label="Look JSON"></textarea>
+   <div class="acts"><button id="apply">Apply</button></div>
+   <p class="note">Paste JSON you copied earlier to restore a look. Presets you save stay in this browser only.</p>
   </details>
  </aside>
 </div>
-<div class="shot" id="shot" role="dialog" aria-label="Ảnh chụp"><figure><img id="shotimg" alt="Ảnh chụp orb"><figcaption>Nhấn giữ hoặc chuột phải để lưu ảnh. Chạm ra ngoài để đóng.</figcaption><button id="shotclose">Đóng</button></figure></div>
+<div class="shot" id="shot" role="dialog" aria-label="Snapshot"><figure><img id="shotimg" alt="Orb snapshot"><figcaption>Press and hold, or right-click, to save the image. Tap outside to close.</figcaption><button id="shotclose">Close</button></figure></div>
 <div class="toast" id="toast"></div>
-<button class="lclose" id="landClose">Thoát landing</button>
-<div class="landing" id="landing" aria-label="Trang landing mẫu">
- <section class="hero"><p class="kick">Bản thử landing · nội dung mẫu</p><h2>Một khối thạch biết để ý đến bạn.</h2><p>Di chuột, chạm, cuộn hay gõ thử. Chạm giữ rồi kéo, thạch sẽ dính theo tay. Ngồi yên một lúc, nó sẽ ngủ.</p><input id="landIn" type="text" placeholder="Gõ thử điều gì đó…" aria-label="Gõ thử"></section>
- <section><h3>Chạm để chọc.</h3><p>Mỗi lần chạm là một vết lõm và một vòng sóng lan ra từ đúng chỗ đó.</p></section>
- <section><h3>Cuộn để lăn.</h3><p>Orb lăn theo tốc độ cuộn, kéo giãn khi bạn cuộn nhanh và nảy lại khi dừng.</p></section>
- <section><h3>Chạm giữ, nó dính theo.</h3><p>Giữ ngón tay trên orb một chút rồi kéo ra. Bề mặt bám theo, thắt lại, kéo xa quá thì đứt và bật về.</p></section>
- <section><h3>Lại gần, nó nhìn theo.</h3><p>Lõi nghiêng về phía con trỏ hoặc ngón tay, vỏ phồng nhẹ như bị hút.</p></section>
- <footer>Trang mẫu để thử tương tác. Thoát bằng nút góc trên.</footer>
+<button class="lclose" id="landClose">Exit landing</button>
+<div class="landing" id="landing" aria-label="Sample landing page">
+ <section class="hero"><p class="kick">Landing preview · sample copy</p><h2>A jelly that notices you.</h2><p>Move, tap, scroll or type. Press and hold, then pull, and it sticks to your finger. Leave it alone for a while and it falls asleep.</p><input id="landIn" type="text" placeholder="Type something…" aria-label="Type to test"></section>
+ <section><h3>Tap to poke.</h3><p>Every tap leaves a dent and a ripple that spreads out from that exact spot.</p></section>
+ <section><h3>Scroll to roll.</h3><p>The orb rolls with your scroll, stretches when you scroll fast and bounces back when you stop.</p></section>
+ <section><h3>Hold, and it sticks.</h3><p>Rest a finger on the orb for a moment, then pull. The surface follows, narrows, and snaps back if you pull too far.</p></section>
+ <section><h3>Come close, it looks at you.</h3><p>The core leans toward your pointer or finger, and the shell bulges gently as if drawn to it.</p></section>
+ <footer>Sample page for testing interaction. Exit with the button at the top.</footer>
 </div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","lil-gui":"https://cdn.jsdelivr.net/npm/lil-gui@0.19.2/dist/lil-gui.esm.min.js"}}</script>
@@ -156,7 +156,7 @@ const DEF={
 const clone=o=>JSON.parse(JSON.stringify(o));
 const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k])merge(a[k],b[k]);else if(k in a)a[k]=b[k];}return a;};
 const PRESETS={
- 'Glass (gốc)':{},
+ 'Glass':{},
  'Aurora':{shell:{attenuationColor:'#7ff0d0',tintMid:'#9ff5e0',rimTop:'#7a6bff',rimBottom:'#33ffc8'},core:{bottom:'#00ffa3',mid:'#18c8ff',top:'#7a4dff',swirl:.6},bg:{glowA:'#1a5c8c',glowB:'#0d8c6a'}},
  'Ember':{shell:{attenuationColor:'#ffb36b',tintBottom:'#ffd9a8',tintMid:'#ffb0a0',tintTop:'#ffd0f0',rimBottom:'#ffb347',rimTop:'#ff5a7a',dispersion:.3},core:{bottom:'#ffd000',mid:'#ff4d1a',top:'#ff1f6b',glow:1.2},light:{backColor:'#ffb070',sideColor:'#ff4060'},bg:{glowA:'#8c2a1a',glowB:'#8c5a0d'}},
  'Ice':{shape:{wobble:.35,lobes:.2},shell:{thickness:.6,dispersion:.9,iridescence:.3,attenuationColor:'#cfeaff',tintBottom:'#e6f8ff',tintMid:'#dfeaff',tintTop:'#f2f6ff',rimBottom:'#9fe2ff',rimTop:'#c7d6ff',glitter:.9},core:{bottom:'#8fe8ff',mid:'#c9dcff',top:'#ffffff',glow:.7,size:.42},bg:{glowA:'#2a4a8c',glowB:'#1a6a8c'}},
@@ -178,9 +178,9 @@ const DUR={Done:1.7,Error:1.5};
 let si=0,auto=false,stT=performance.now(),moment=null,momentT=0;
 const cur={...ST[0]};
 const numKeys=['size','split','sink','front','frost','dent','ring','amp','lobe','swirl','spin','key'];
-$('chips').innerHTML='<button id="autoBtn" aria-pressed="false">Tự chạy</button>'+
- ST.map((s,i)=>`<button data-i="${i}" aria-pressed="${i===0}">${s.n} · ${s.vi}</button>`).join('')+
- '<button data-m="Done" class="moment">Done · Xong</button><button data-m="Error" class="moment">Error · Lỗi</button>';
+$('chips').innerHTML='<button id="autoBtn" aria-pressed="false">Auto play</button>'+
+ ST.map((s,i)=>`<button data-i="${i}" aria-pressed="${i===0}">${s.n}</button>`).join('')+
+ '<button data-m="Done" class="moment">Done</button><button data-m="Error" class="moment">Error</button>';
 function setState(i){const prev=si;si=(i+ST.length)%ST.length;stT=performance.now();
  document.querySelectorAll('#chips button[data-i]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===si));
  if(prev!==si)Snd.enter(ST[si].n);}
@@ -237,10 +237,10 @@ const Snd={ac:null,on:false,file:null,src:null,an:null,fileOut:null,data:null,
   const sim=n==='Speak'&&!this.file;
   this.babG.gain.setTargetAtTime(sim?.05*syl*gate:0,t,.03);
   if(sim){this.bz.frequency.setTargetAtTime(140+30*syl,t,.05);this.f1.frequency.setTargetAtTime(500+500*syl,t,.04);this.f2.frequency.setTargetAtTime(1100+900*(1-syl),t,.06);}}};
-$('snd').addEventListener('click',()=>{Snd.init();Snd.ac.resume();Snd.on=!Snd.on;$('snd').setAttribute('aria-pressed',Snd.on);$('snd').textContent=Snd.on?'Tắt âm thanh':'Bật âm thanh';Snd.syncFile();});
+$('snd').addEventListener('click',()=>{Snd.init();Snd.ac.resume();Snd.on=!Snd.on;$('snd').setAttribute('aria-pressed',Snd.on);$('snd').textContent=Snd.on?'Sound off':'Sound on';Snd.syncFile();});
 $('voice').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
- const ok=await Snd.load(f);$('vnote').textContent=ok?'Đang dùng “'+f.name+'”: Listen phản ứng theo file nhưng im lặng, Speak phát file và điều khiển orb theo âm trầm và âm cao.':'Không đọc được file âm thanh này.';
- if(ok&&!Snd.on)toast('Bật âm thanh để nghe ở Speak');});
+ const ok=await Snd.load(f);$('vnote').textContent=ok?'Using “'+f.name+'”: Listen reacts to the file silently; Speak plays it and drives the orb from its bass and treble.':'Could not read this audio file.';
+ if(ok&&!Snd.on)toast('Turn sound on to hear it in Speak');});
 
 // ---------- renderer & scene ----------
 let R;
@@ -355,33 +355,33 @@ function applyLook(){
 
 // ---------- inspector ----------
 const gui=new GUI({container:$('gui'),title:'Inspector',width:360});
-const presetState={preset:'Glass (gốc)',name:''};
+const presetState={preset:'Glass',name:''};
 let presetCtl;
 function presetNames(){return [...Object.keys(PRESETS),...Object.keys(userPresets).map(n=>'★ '+n)];}
 function loadPreset(n){P=clone(DEF);if(n.startsWith('★ '))merge(P,userPresets[n.slice(2)]||{});else merge(P,PRESETS[n]||{});build();applyLook();}
 const fp=gui.addFolder('Preset');
 presetCtl=fp.add(presetState,'preset',presetNames()).name('Look').onChange(loadPreset);
-fp.add(presetState,'name').name('Tên preset mới');
+fp.add(presetState,'name').name('New preset name');
 fp.add({save(){const n=(presetState.name||'').trim()||('Look '+(Object.keys(userPresets).length+1));
  userPresets[n]=clone(P);try{localStorage.setItem('orb-presets',JSON.stringify(userPresets));}catch(e){}
- presetCtl=presetCtl.options(presetNames()).name('Look').onChange(loadPreset);presetState.preset='★ '+n;presetCtl.updateDisplay();toast('Đã lưu “'+n+'”');}},'save').name('Lưu preset hiện tại');
-fp.add({del(){const n=presetState.preset;if(!n.startsWith('★ ')){toast('Chỉ xoá được preset bạn tự lưu');return;}
+ presetCtl=presetCtl.options(presetNames()).name('Look').onChange(loadPreset);presetState.preset='★ '+n;presetCtl.updateDisplay();toast('Saved “'+n+'”');}},'save').name('Save current preset');
+fp.add({del(){const n=presetState.preset;if(!n.startsWith('★ ')){toast('Only your own presets can be deleted');return;}
  delete userPresets[n.slice(2)];try{localStorage.setItem('orb-presets',JSON.stringify(userPresets));}catch(e){}
- presetState.preset='Glass (gốc)';presetCtl=presetCtl.options(presetNames()).name('Look').onChange(loadPreset);loadPreset('Glass (gốc)');toast('Đã xoá');}},'del').name('Xoá preset đang chọn');
+ presetState.preset='Glass';presetCtl=presetCtl.options(presetNames()).name('Look').onChange(loadPreset);loadPreset('Glass');toast('Deleted');}},'del').name('Delete selected preset');
 const folders=[];
 function build(){
  folders.forEach(f=>f.destroy());folders.length=0;
- const f0=gui.addFolder('States · trạng thái');folders.push(f0);const x=P.fx;
- f0.add(x,'volume',0,1,.01).name('Âm lượng');f0.add(x,'bgLag',0,500,10).name('Nền trễ (ms)');
- f0.add(x,'droplets',2,3,1).name('Số giọt khi Think');f0.add(x,'frost',0,1.5,.01).name('Độ mờ khi Think');f0.add(x,'dent',0,1.5,.01).name('Độ lõm khi Listen');
- const ff=gui.addFolder('Surface flow · gợn bề mặt');folders.push(ff);const fl=P.flow;
- ff.add(fl,'amount',0,2.5,.01).name('Độ nổi gờ');ff.add(fl,'density',2,30,.1).name('Mật độ gờ');ff.add(fl,'warp',0,3.5,.01).name('Độ cuộn (warp)');
- ff.add(fl,'scale',.4,4,.01).name('Cỡ vân (scale)');ff.add(fl,'speed',0,2,.01).name('Tốc độ chảy');ff.add(fl,'byState').name('Đổi theo trạng thái');
- const f1=gui.addFolder('Shape · hình khối');folders.push(f1);const sh=P.shape;
+ const f0=gui.addFolder('States');folders.push(f0);const x=P.fx;
+ f0.add(x,'volume',0,1,.01).name('Volume');f0.add(x,'bgLag',0,500,10).name('Background lag (ms)');
+ f0.add(x,'droplets',2,3,1).name('Droplets in Think');f0.add(x,'frost',0,1.5,.01).name('Frost in Think');f0.add(x,'dent',0,1.5,.01).name('Dent in Listen');
+ const ff=gui.addFolder('Surface flow');folders.push(ff);const fl=P.flow;
+ ff.add(fl,'amount',0,2.5,.01).name('Ridge height');ff.add(fl,'density',2,30,.1).name('Ridge density');ff.add(fl,'warp',0,3.5,.01).name('Warp');
+ ff.add(fl,'scale',.4,4,.01).name('Scale');ff.add(fl,'speed',0,2,.01).name('Flow speed');ff.add(fl,'byState').name('Follow state');
+ const f1=gui.addFolder('Shape');folders.push(f1);const sh=P.shape;
  f1.add(sh,'wobble',0,2,.01).name('Wobble amount');f1.add(sh,'freq',.3,4,.01).name('Wobble frequency');
  f1.add(sh,'lobes',0,2.5,.01).name('Lobes amount');f1.add(sh,'lobeFreq',.5,5,.01).name('Lobes frequency');
  f1.add(sh,'speed',0,1.5,.01).name('Morph speed');f1.add(sh,'squash',0,2,.01).name('Squash & stretch');f1.add(sh,'rotate',-1.5,1.5,.01).name('Auto rotate');
- const f2=gui.addFolder('Shell material · vỏ thạch');folders.push(f2);const s=P.shell;
+ const f2=gui.addFolder('Shell material');folders.push(f2);const s=P.shell;
  const g1=f2.addFolder('Optics');
  g1.add(s,'transmission',0,1,.01).name('Transmission');g1.add(s,'thickness',0,4,.01).name('Thickness');g1.add(s,'ior',1,2.33,.01).name('IOR');
  g1.add(s,'dispersion',0,2,.01).name('Dispersion');g1.addColor(s,'attenuationColor').name('Attenuation color');g1.add(s,'attenuationDistance',.1,6,.01).name('Attenuation dist.');
@@ -396,16 +396,16 @@ function build(){
  g4.addColor(s,'rimBottom').name('Rim bottom');g4.addColor(s,'rimTop').name('Rim top');
  g4.add(s,'rimStrength',0,3,.01).name('Rim strength');g4.add(s,'rimPower',.5,8,.01).name('Rim falloff');
  const g5=f2.addFolder('Glitter');g5.add(s,'glitter',0,2,.01).name('Amount');g5.add(s,'glitterDensity',40,400,1).name('Density');
- const f3=gui.addFolder('Core · lõi');folders.push(f3);const c=P.core;
- f3.add(c,'visible').name('Hiện lõi');f3.add(c,'size',.1,.85,.01).name('Size');f3.add(c,'deform',0,3,.01).name('Deform');
+ const f3=gui.addFolder('Core');folders.push(f3);const c=P.core;
+ f3.add(c,'visible').name('Show core');f3.add(c,'size',.1,.85,.01).name('Size');f3.add(c,'deform',0,3,.01).name('Deform');
  f3.addColor(c,'bottom').name('Color bottom');f3.addColor(c,'mid').name('Color mid');f3.addColor(c,'top').name('Color top');
  f3.add(c,'glow',0,3,.01).name('Glow');f3.add(c,'swirl',0,2,.01).name('Swirl');f3.add(c,'spin',-2,2,.01).name('Counter-spin');
- const f4=gui.addFolder('Lighting · ánh sáng');folders.push(f4);const l=P.light;
+ const f4=gui.addFolder('Lighting');folders.push(f4);const l=P.light;
  f4.add(l,'exposure',.2,2.5,.01).name('Exposure');
  f4.addColor(l,'keyColor').name('Key color');f4.add(l,'key',0,5,.01).name('Key intensity');
  f4.addColor(l,'backColor').name('Under/back color');f4.add(l,'back',0,6,.01).name('Under/back int.');
  f4.addColor(l,'sideColor').name('Side color');f4.add(l,'side',0,6,.01).name('Side intensity');
- const f5=gui.addFolder('Background · nền');folders.push(f5);const b=P.bg;
+ const f5=gui.addFolder('Background');folders.push(f5);const b=P.bg;
  f5.addColor(b,'color').name('Base');f5.addColor(b,'glowA').name('Glow A');f5.addColor(b,'glowB').name('Glow B');f5.add(b,'glow',0,3,.01).name('Glow strength');
  gui.controllersRecursive().forEach(ct=>{if(ct!==presetCtl)ct.onChange(()=>applyLook());});
  [f0,f2,f3,f4,f5].forEach(f=>f.close());[g2,g3,g4,g5].forEach(f=>f.close());
@@ -414,9 +414,9 @@ build();applyLook();
 
 // ---------- actions ----------
 $('copy').addEventListener('click',async()=>{const t=JSON.stringify(P,null,1);$('json').value=t;
- try{await navigator.clipboard.writeText(t);toast('Đã sao chép JSON');}catch(e){$('json').closest('details').open=true;$('json').select();toast('Không sao chép được, JSON đã hiện bên dưới');}});
-$('apply').addEventListener('click',()=>{try{const o=JSON.parse($('json').value);P=merge(clone(DEF),o);build();applyLook();toast('Đã áp dụng');}catch(e){toast('JSON không hợp lệ');}});
-$('reset').addEventListener('click',()=>{presetState.preset='Glass (gốc)';presetCtl.updateDisplay();loadPreset('Glass (gốc)');toast('Đã đặt lại');});
+ try{await navigator.clipboard.writeText(t);toast('JSON copied');}catch(e){$('json').closest('details').open=true;$('json').select();toast('Could not copy, the JSON is shown below');}});
+$('apply').addEventListener('click',()=>{try{const o=JSON.parse($('json').value);P=merge(clone(DEF),o);build();applyLook();toast('Applied');}catch(e){toast('Invalid JSON');}});
+$('reset').addEventListener('click',()=>{presetState.preset='Glass';presetCtl.updateDisplay();loadPreset('Glass');toast('Reset');});
 let wantShot=false;$('snap').addEventListener('click',()=>{wantShot=true;});
 const closeShot=()=>$('shot').classList.remove('on');
 $('shotclose').addEventListener('click',closeShot);$('shot').addEventListener('click',e=>{if(e.target.id==='shot')closeShot();});
@@ -558,7 +558,7 @@ function setMode(m){mode=m;document.body.classList.toggle('inter',m==='inter');$
  if(m==='inter'){auto=false;$('autoBtn').setAttribute('aria-pressed','false');moment=null;A=.6;asleep=false;lastAct=performance.now();}}
 $('mS').addEventListener('click',()=>setMode('states'));
 $('mI').addEventListener('click',()=>setMode('inter'));
-$('mL').addEventListener('click',()=>{setMode('inter');document.body.classList.add('land');$('landing').scrollTop=0;lastTop=0;toast('Chạm, cuộn, gõ thử');});
+$('mL').addEventListener('click',()=>{setMode('inter');document.body.classList.add('land');$('landing').scrollTop=0;lastTop=0;toast('Tap, scroll, type');});
 $('landClose').addEventListener('click',()=>{document.body.classList.remove('land');});
 document.documentElement.addEventListener('mouseleave',()=>{ptr.on=false;});
 addEventListener('pointercancel',()=>{G.pend=null;grabEnd(false);});
@@ -625,7 +625,7 @@ function interFrame(now,dt,t){
  bgU.uI.value+=((.12+.45*A+.9*lagE)-bgU.uI.value)*(1-Math.exp(-dt*6));ang+=dt*lagE*1.2;bgU.uAng.value=ang;
  flash*=Math.exp(-dt*5);bgU.uFlash.value.copy(flashCol).multiplyScalar(flash);
  Snd.frame(asleep?'Rest':'Inter',breath,0,0,false);
- $('hud').textContent=asleep?'Đang ngủ':'Chú ý '+A.toFixed(2)+' · năng lượng '+E.toFixed(2);$('meter').style.width=(E*100).toFixed(0)+'%';}
+ $('hud').textContent=asleep?'Asleep':'Attention '+A.toFixed(2)+' · energy '+E.toFixed(2);$('meter').style.width=(E*100).toFixed(0)+'%';}
 
 function frame(now){
  const dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000;
@@ -633,7 +633,7 @@ function frame(now){
  R.render(sc,cam);
  if(mini&&(Math.round(t*60)%2===0)){const cv=R.domElement,m=Math.min(cv.width,cv.height)*.8;mc.filter='grayscale(1)';
   mc.clearRect(0,0,96,96);mc.drawImage(cv,(cv.width-m)/2,(cv.height-m)/2,m,m,0,0,96,96);}
- if(wantShot){wantShot=false;try{$('shotimg').src=R.domElement.toDataURL('image/png');$('shot').classList.add('on');}catch(e){toast('Không chụp được ảnh');}}
+ if(wantShot){wantShot=false;try{$('shotimg').src=R.domElement.toDataURL('image/png');$('shot').classList.add('on');}catch(e){toast('Could not take a snapshot');}}
  requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 </script>
